@@ -112,6 +112,10 @@ pub fn run() {
             ));
             app.manage(sync.clone());
             sync.auto_start();
+            // Installed-view maintenance: when the user opted in, sweep
+            // Workshop folders Steam no longer subscribes to. Own thread, so
+            // it cannot delay startup or block the event loop.
+            crate::services::installed_cleanup::spawn_startup_sweep(app.handle().clone());
             // Watchdog: if the main window ever disappears without going
             // through CloseRequested, still terminate the process tree.
             crate::core::shutdown::install_watchdog(app.handle().clone());

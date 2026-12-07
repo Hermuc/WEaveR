@@ -20,6 +20,14 @@ pub use settings::{SettingsService, WindowGeometry};
 /// The frontend counterpart lives in src/lib/config-keys.ts.
 pub const KEY_ACCOUNT_AUTO_LOGIN: &str = "account.auto_login";
 
+/// Config key: whether every launch should sweep Wallpaper Engine Workshop
+/// folders whose Steam subscription is gone (see `services::installed_cleanup`).
+///
+/// Written by the switch on the Installed page and read by the startup thread,
+/// so both sides must agree on the exact path. The frontend counterpart lives
+/// in src/lib/config-keys.ts.
+pub const KEY_AUTO_CLEAN_UNSUBSCRIBED: &str = "general.behavior.auto_clean_unsubscribed";
+
 // Shared utility functions
 pub fn deep_merge(mut base: Value, override_val: Value) -> Value {
     match (&mut base, override_val) {

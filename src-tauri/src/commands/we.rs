@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use tauri::command;
 
 use crate::commands::{map_err, AppStateHandle};
+use crate::services::workshop_delete::delete_workshop_folder;
 use crate::we_client::{InstalledWallpaper, WallpaperEngineClient};
 
 #[command]
@@ -47,20 +48,23 @@ pub async fn we_list_installed(
         // `client.read().foo()` lives until the end of the *statement*, which
         // silently keeps the lock held for the whole scan. That exact mistake
         // once turned a fix into a regression where every view switch flashed.
-        let targets = {
+        let (targets, epoch) = {
             let guard = client.read();
             if force {
                 guard.invalidate_installed();
             }
-            guard.scan_targets()
+            (guard.scan_targets(), guard.installed_epoch())
         };
 
         // Lock-free disk walk. Holds no lock, so the synchronous `we_*`
         // commands that run on the main thread are never blocked by a scan.
         let scanned = WallpaperEngineClient::scan_installed_from(targets);
 
-        // Short lock to publish the result.
-        client.read().store_installed(scanned.clone());
+        // Short lock to publish the result, but only if nothing invalidated
+        // the cache while the scan ran (e.g. the startup sweep deleted items).
+        client
+            .read()
+            .store_installed_if_current(scanned.clone(), epoch);
         scanned
     })
     .await
@@ -450,115 +454,4 @@ fn remove_folder(folder: &std::path::Path) -> anyhow::Result<()> {
         std::fs::remove_dir_all(folder)?;
     }
     Ok(())
-}
-
-/// Move a Workshop folder to the recycle bin so a mistaken delete is
-/// recoverable.
-#[cfg(target_os = "windows")]
-fn remove_folder_to_trash(folder: &std::path::Path) -> anyhow::Result<()> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows::core::PCWSTR;
-    use windows::Win32::Foundation::{BOOL, HWND};
-    use windows::Win32::UI::Shell::{
-        SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE,
-        SHFILEOPSTRUCTW,
-    };
-
-    if !folder.exists() {
-        return Ok(());
-    }
-    // SHFileOperation expects a double-NUL-terminated path.
-    let mut path: Vec<u16> = folder.as_os_str().encode_wide().collect();
-    path.push(0);
-    path.push(0);
-    let mut operation = SHFILEOPSTRUCTW {
-        hwnd: HWND(std::ptr::null_mut()),
-        wFunc: FO_DELETE,
-        pFrom: PCWSTR(path.as_ptr()),
-        pTo: PCWSTR::null(),
-        fFlags: (FOF_ALLOWUNDO.0 | FOF_NOCONFIRMATION.0 | FOF_SILENT.0 | FOF_NOERRORUI.0) as u16,
-        fAnyOperationsAborted: BOOL(0),
-        hNameMappings: std::ptr::null_mut(),
-        lpszProgressTitle: PCWSTR::null(),
-    };
-    let result = unsafe { SHFileOperationW(&mut operation) };
-    if result != 0 {
-        return Err(anyhow::anyhow!(
-            "SHFileOperationW failed with code {result}"
-        ));
-    }
-    if operation.fAnyOperationsAborted.as_bool() {
-        return Err(anyhow::anyhow!("recycle operation was aborted"));
-    }
-    Ok(())
-}
-
-/// Non-Windows fallback: there is no portable recycle-bin API wired up yet.
-/// WEaveR ships on Windows; this branch only keeps the code compiling.
-#[cfg(not(target_os = "windows"))]
-fn remove_folder_to_trash(folder: &std::path::Path) -> anyhow::Result<()> {
-    if folder.exists() {
-        std::fs::remove_dir_all(folder)?;
-    }
-    Ok(())
-}
-
-/// Only allow the exact Steam Workshop layout:
-/// <steamapps>/workshop/content/431960/<digits>. This is the path-safety gate
-/// for the one place where WEaveR deletes a Steam-owned folder.
-fn validate_workshop_folder(folder: &std::path::Path, pubfileid: &str) -> Result<(), String> {
-    if pubfileid.is_empty() || !pubfileid.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(format!("INVALID_PATH:{pubfileid}"));
-    }
-    let name = folder
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or_default();
-    if name != pubfileid {
-        return Err(format!("INVALID_PATH:{pubfileid}"));
-    }
-    let parent = folder.parent();
-    let app_dir = parent.and_then(|p| p.file_name()).and_then(|n| n.to_str());
-    let content = parent
-        .and_then(|p| p.parent())
-        .and_then(|p| p.file_name())
-        .and_then(|n| n.to_str());
-    let workshop = parent
-        .and_then(|p| p.parent())
-        .and_then(|p| p.parent())
-        .and_then(|p| p.file_name())
-        .and_then(|n| n.to_str());
-    if app_dir != Some("431960") || content != Some("content") || workshop != Some("workshop") {
-        return Err(format!("INVALID_PATH:{pubfileid}"));
-    }
-    let meta = std::fs::symlink_metadata(folder).map_err(map_err)?;
-    if meta.file_type().is_symlink() {
-        return Err(format!("INVALID_PATH:{pubfileid}"));
-    }
-    Ok(())
-}
-
-/// Delete one Workshop folder with the residual/subscription policy:
-///   * no subscription record -> residual, move to the recycle bin;
-///   * still subscribed, but the caller passed force -> same, with a warning;
-///   * still subscribed and no force -> refuse with WORKSHOP_SUBSCRIBED so the
-///     UI can ask for an explicit confirmation.
-fn delete_workshop_folder(
-    folder: &std::path::Path,
-    pubfileid: &str,
-    force: bool,
-) -> Result<(), String> {
-    validate_workshop_folder(folder, pubfileid)?;
-    let Some(content_dir) = folder.parent() else {
-        return Err(format!("INVALID_PATH:{pubfileid}"));
-    };
-    let acf = crate::services::steam_acf::WorkshopAcf::load_for_content_dir(content_dir);
-    let residual = acf.is_residual(pubfileid);
-    if !residual && !force {
-        return Err(format!("WORKSHOP_SUBSCRIBED:{pubfileid}"));
-    }
-    if !residual {
-        log::warn!("[delete] force-deleting subscribed workshop item {pubfileid}");
-    }
-    remove_folder_to_trash(folder).map_err(map_err)
 }

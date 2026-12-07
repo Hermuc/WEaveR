@@ -32,8 +32,9 @@ impl WallpaperEngineClient {
                 return hit.clone();
             }
         }
+        let epoch = self.installed_epoch();
         let scanned = Self::scan_installed_from(self.scan_directories());
-        self.store_installed(scanned.clone());
+        self.store_installed_if_current(scanned.clone(), epoch);
         scanned
     }
 
@@ -46,16 +47,26 @@ impl WallpaperEngineClient {
         self.scan_directories()
     }
 
-    /// Replace the cached scan result.
+    /// Publish a scan only if the cache was not invalidated or mutated while
+    /// the lock-free walk was running.
     ///
-    /// Holds the cache mutex for a single assignment, never across I/O. The
-    /// cache lives behind its own `std::sync::Mutex`, which is independent of
-    /// the `RwLock` the rest of `AppState` uses, so this cannot contend with
-    /// the synchronous `we_*` commands that run on the main thread.
-    pub fn store_installed(&self, items: Vec<InstalledWallpaper>) {
+    /// The epoch is checked while holding the cache mutex, which serializes
+    /// this with `invalidate_installed` / `remove_from_installed_cache`:
+    /// they bump the epoch before taking the mutex, so either we see the new
+    /// epoch and refuse, or their cache mutation runs after ours and wins.
+    ///
+    /// The mutex is held for a single assignment, never across I/O. It is
+    /// independent of the `RwLock` the rest of `AppState` uses, so this cannot
+    /// contend with the synchronous `we_*` commands that run on the main
+    /// thread.
+    pub fn store_installed_if_current(&self, items: Vec<InstalledWallpaper>, epoch: u64) -> bool {
         if let Ok(mut guard) = self.installed_cache.lock() {
-            *guard = Some(items);
+            if self.installed_epoch() == epoch {
+                *guard = Some(items);
+                return true;
+            }
         }
+        false
     }
 
     /// Walk the given directories and build the installed list.
@@ -114,6 +125,22 @@ impl WallpaperEngineClient {
             }
         }
 
+        out
+    }
+
+    /// Residual Workshop folders: Steam still lists the item as installed but
+    /// no longer has a subscription record for it.
+    ///
+    /// Deliberately lightweight. The startup sweep only needs ids and paths,
+    /// so this walks the content directories and reads the ACF once per
+    /// library instead of parsing every project.json and walking sizes the
+    /// way `scan_installed_from` must for the UI.
+    pub fn residual_workshop_items() -> Vec<(String, PathBuf)> {
+        let mut out = Vec::new();
+        for dir in workshop_content_dirs() {
+            let acf = WorkshopAcf::load_for_content_dir(&dir);
+            out.extend(residual_items_in(&dir, &acf));
+        }
         out
     }
 
@@ -203,5 +230,90 @@ impl WallpaperEngineClient {
             }
         }
         out
+    }
+}
+
+/// Residual item folders inside one `workshop/content/431960` directory.
+///
+/// Split out from `residual_workshop_items` so the directory walk can be
+/// tested with a temp tree and a hand-written ACF.
+fn residual_items_in(dir: &Path, acf: &WorkshopAcf) -> Vec<(String, PathBuf)> {
+    let mut out = Vec::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let folder = entry.path();
+        // symlink_metadata, not is_dir(): the deletion policy refuses
+        // symlinks, so they must never become cleanup candidates.
+        let Ok(meta) = std::fs::symlink_metadata(&folder) else {
+            continue;
+        };
+        if !meta.is_dir() {
+            continue;
+        }
+        let Some(pubfileid) = folder.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        // The deletion policy only accepts digit-only ids; filtering here
+        // keeps non-item folders out of the report entirely.
+        if pubfileid.is_empty() || !pubfileid.bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        if acf.is_residual(pubfileid) {
+            out.push((pubfileid.to_string(), folder));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod cleanup_tests {
+    use super::*;
+
+    const ACF: &str = r#"
+"AppWorkshop"
+{
+    "WorkshopItemsInstalled"
+    {
+        "100" { "size" "1" }
+        "200" { "size" "1" }
+        "300" { "size" "1" }
+    }
+    "WorkshopItemDetails"
+    {
+        "100" { "subscribedby" "123" }
+        "200" { "subscribedby" "0" }
+        "300" { "subscribedby" "" }
+    }
+}
+"#;
+
+    #[test]
+    fn lists_only_installed_items_without_a_subscription() {
+        let dir = tempfile::tempdir().unwrap();
+        for id in ["100", "200", "300", "not-an-item"] {
+            std::fs::create_dir(dir.path().join(id)).unwrap();
+        }
+        std::fs::write(dir.path().join("stray.txt"), "x").unwrap();
+
+        let acf = WorkshopAcf::from_text(ACF);
+        let mut ids: Vec<String> = residual_items_in(dir.path(), &acf)
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+        ids.sort();
+        assert_eq!(ids, vec!["200", "300"]);
+    }
+
+    #[test]
+    fn a_scan_started_before_a_delete_is_not_published() {
+        let client = WallpaperEngineClient::new(None);
+        let epoch = client.installed_epoch();
+
+        // The sweep removed an item while the scan was walking the disk.
+        client.remove_from_installed_cache(&["100".to_string()]);
+
+        assert!(!client.store_installed_if_current(Vec::new(), epoch));
     }
 }

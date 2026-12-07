@@ -81,6 +81,18 @@ describe("Installed View E2E Tests (F1)", () => {
     expect(screen.getByText("Jane Smith")).toBeInTheDocument();
   });
 
+  it("T1.1.1b should expose the startup cleanup switch on the Installed page", async () => {
+    registerCommandMock("config_get", (args: { path: string }) =>
+      args.path === "general.behavior.auto_clean_unsubscribed" ? false : true,
+    );
+    render(<InstalledView />);
+
+    const toggle = await screen.findByRole("switch", {
+      name: /clean unsubscribed/i,
+    });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+
   it("T1.1.2 should search and filter wallpapers by title", async () => {
     render(<InstalledView />);
     const searchInput = await screen.findByPlaceholderText(/search/i);

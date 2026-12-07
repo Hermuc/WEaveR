@@ -18,6 +18,7 @@ import {
 } from "@/i18n/system-language";
 import { maybeMinimize } from "@/lib/window";
 import type { UpdateInfo } from "@/types/updater";
+import type { ResidualCleanupReport } from "@/types/workshop";
 import { EVENTS } from "@/lib/events";
 import { CONFIG_KEYS, shouldAttemptAutoLogin } from "@/lib/config-keys";
 
@@ -261,6 +262,31 @@ export function useBootstrap() {
                 id: event.payload.pubfileid,
               }),
               "success",
+            );
+          }
+        }),
+        // The opt-in startup sweep runs on the Rust side before this listener
+        // may be ready, so the report is best-effort: the sweep also publishes
+        // a corrected installed cache itself. When the event does arrive,
+        // force a rescan so the Installed view cannot keep showing removed
+        // folders.
+        listen<ResidualCleanupReport>(EVENTS.RESIDUAL_CLEANUP, (event) => {
+          const removed = event.payload?.removed?.length ?? 0;
+          const failed = event.payload?.failed?.length ?? 0;
+          if (removed === 0 && failed === 0) return;
+          void useInstalledStore.getState().refresh();
+          if (removed > 0) {
+            pushToast(
+              i18n.t("messages.auto_clean_unsubscribed_done", { count: removed }),
+              "success",
+            );
+          }
+          if (failed > 0) {
+            pushToast(
+              i18n.t("messages.auto_clean_unsubscribed_failed", {
+                count: failed,
+              }),
+              "warning",
             );
           }
         }),

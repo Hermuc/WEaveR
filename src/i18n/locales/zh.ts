@@ -212,6 +212,8 @@ export default {
     workshop_force_confirm_title: "Steam 仍记录此工坊壁纸",
     workshop_force_confirm_body: "它可能仍处于订阅状态。删除后文件夹会移入回收站；如果 Steam 重新下载，说明订阅仍未取消。",
     confirm_delete_residual: "删除这个残留壁纸？文件夹会移入回收站，可从回收站恢复。",
+    auto_clean_unsubscribed_done: "已自动清理 {{count}} 张已取消订阅的壁纸",
+    auto_clean_unsubscribed_failed: "有 {{count}} 张已取消订阅的壁纸未能清理，详见日志",
     workshop_item_not_deletable: "Steam 创意工坊的壁纸由 Steam 管理，请在 Steam 中取消订阅来移除。",
     bulk_delete_has_workshop: "所选中有 {{count}} 个是 Steam 创意工坊壁纸，不能在这里删除。",
     source_workshop: "创意工坊",
@@ -350,6 +352,9 @@ export default {
     preload_next_page_hint: "后台加载下一页",
     auto_apply_last_downloaded: "自动应用最后下载的壁纸",
     auto_apply_hint: "自动设置最后下载的壁纸",
+    auto_clean_unsubscribed: "未订阅清理",
+    auto_clean_unsubscribed_hint:
+      "开启后，每次启动 WEaveR 都会把已取消订阅的 Steam 创意工坊壁纸移入回收站；关闭则什么都不做。",
     layout_animations: "平滑网格动画",
     layout_animations_hint: "在调整或排序网格时启用流畅的布局动画",
     layout_animations_warning: "此设置会显著影响性能，在性能较弱的系统上不建议开启。",

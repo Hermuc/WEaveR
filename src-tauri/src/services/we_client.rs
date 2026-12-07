@@ -57,6 +57,13 @@ pub struct WallpaperEngineClient {
     /// changes when a wallpaper is added, deleted or re-applied, and every such
     /// path calls `invalidate_installed()` explicitly.
     installed_cache: std::sync::Mutex<Option<Vec<InstalledWallpaper>>>,
+    /// Monotonic token bumped by every cache invalidation or mutation.
+    ///
+    /// A scan runs without holding the client lock, so it can finish after a
+    /// delete already changed the library. Callers capture this before the
+    /// walk and publish only if it is unchanged, which stops a stale scan
+    /// from resurrecting entries the startup sweep just removed.
+    installed_epoch: std::sync::atomic::AtomicU64,
 }
 
 pub(super) fn parse_project(folder: &Path, pubfileid: &str) -> InstalledWallpaper {

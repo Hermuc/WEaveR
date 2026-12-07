@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Select from "@/components/common/Select";
 import { Tooltip } from "@/components/common/Tooltip";
+import InstalledAutoCleanToggle from "@/components/installed/InstalledAutoCleanToggle";
 import { cn } from "@/lib/utils";
 import { inTauri } from "@/lib/tauri";
 import { useAppStore } from "@/stores/app";
@@ -188,9 +189,9 @@ export default function InstalledToolbar({
 
   return (
     <div className="relative z-30 flex flex-col items-center gap-2 px-4 py-3 pb-1.5">
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="flex w-full flex-wrap items-center justify-center gap-3">
         {/* Search Input */}
-        <div className="relative w-96">
+        <div className="relative w-full max-w-96 min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
           <input
             value={search}
@@ -211,7 +212,7 @@ export default function InstalledToolbar({
         </div>
 
         {/* Action controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
           {/* Sort Direction Toggle */}
           <Tooltip
             content={
@@ -326,6 +327,11 @@ export default function InstalledToolbar({
               </Tooltip>
             )}
           </AnimatePresence>
+
+          {/* Startup maintenance: only ever deletes Workshop folders Steam
+              has already unsubscribed from. */}
+          <div className="h-5 w-px shrink-0 bg-border/70" />
+          <InstalledAutoCleanToggle />
         </div>
       </div>
 

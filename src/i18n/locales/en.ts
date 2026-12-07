@@ -213,6 +213,8 @@ export default {
     workshop_force_confirm_title: "Steam still lists this Workshop item",
     workshop_force_confirm_body: "It may still be subscribed. Deleting moves the folder to the recycle bin; if Steam downloads it again, the subscription was still active.",
     confirm_delete_residual: "Delete this leftover wallpaper? The folder will be moved to the recycle bin.",
+    auto_clean_unsubscribed_done: "Cleaned up {{count}} unsubscribed wallpaper(s)",
+    auto_clean_unsubscribed_failed: "{{count}} unsubscribed wallpaper(s) could not be cleaned — see the log",
     workshop_item_not_deletable: "Steam Workshop wallpapers are managed by Steam — unsubscribe there to remove it.",
     bulk_delete_has_workshop: "{{count}} selected wallpapers are Steam Workshop items and cannot be deleted here.",
     source_workshop: "Steam Workshop",
@@ -351,6 +353,9 @@ export default {
     preload_next_page_hint: "Background loading of next page",
     auto_apply_last_downloaded: "Auto Apply Last Downloaded",
     auto_apply_hint: "Automatically set last downloaded wallpaper",
+    auto_clean_unsubscribed: "Clean unsubscribed",
+    auto_clean_unsubscribed_hint:
+      "When on, every WEaveR launch moves Steam Workshop wallpapers you have unsubscribed from into the recycle bin. When off, nothing happens.",
     layout_animations: "Smooth Grid Animations",
     layout_animations_hint: "Enable beautiful layout animations when resizing or sorting grids",
     layout_animations_warning: "This setting strongly affects performance and is not recommended on weak systems.",

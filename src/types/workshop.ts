@@ -104,4 +104,16 @@ export interface InstalledWallpaper {
   is_residual?: boolean;
 }
 
+/**
+ * Payload of the backend's `installed://residual-cleanup` event.
+ * Mirrors `CleanupReport` in src-tauri/src/services/installed_cleanup.rs.
+ */
+export interface ResidualCleanupReport {
+  removed: string[];
+  skipped_active: string[];
+  /** Residual during the scan but subscribed again before the delete. */
+  skipped_resubscribed: string[];
+  failed: { pubfileid: string; error: string }[];
+}
+
 

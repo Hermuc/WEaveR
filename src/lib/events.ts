@@ -21,6 +21,10 @@ export const EVENTS = {
   // --- extract pipeline ---
   EXTRACT_STATUS: "extract://status",
 
+  // --- installed library maintenance ---
+  /** Emitted after a startup sweep removed residual Workshop folders. */
+  RESIDUAL_CLEANUP: "installed://residual-cleanup",
+
   // --- metadata batch init ---
   METADATA_INIT_PROGRESS: "metadata-init-progress",
 

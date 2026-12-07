@@ -9,6 +9,12 @@
  */
 export const CONFIG_KEYS = {
   ACCOUNT_AUTO_LOGIN: "account.auto_login",
+  /**
+   * Startup sweep for Workshop folders Steam no longer subscribes to.
+   * Read by the Rust startup thread (services::installed_cleanup) and written
+   * by the switch on the Installed page.
+   */
+  AUTO_CLEAN_UNSUBSCRIBED: "general.behavior.auto_clean_unsubscribed",
 } as const;
 
 /**

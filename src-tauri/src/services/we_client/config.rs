@@ -17,13 +17,43 @@ impl WallpaperEngineClient {
         Self {
             directory,
             installed_cache: std::sync::Mutex::new(None),
+            installed_epoch: std::sync::atomic::AtomicU64::new(0),
         }
     }
 
     /// Drop the cached installed list so the next read rescans the disk.
     pub fn invalidate_installed(&self) {
+        self.installed_epoch
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         if let Ok(mut guard) = self.installed_cache.lock() {
             *guard = None;
+        }
+    }
+
+    /// Current cache generation. Capture before a lock-free scan, then pass to
+    /// `store_installed_if_current`.
+    pub fn installed_epoch(&self) -> u64 {
+        self.installed_epoch
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Drop specific entries from the cached scan, if a cache exists.
+    ///
+    /// Used by the startup sweep: the webview may have filled the cache before
+    /// the sweep deleted folders, and leaving them there would keep
+    /// `we_list_installed` returning entries whose folders are gone. Bumping
+    /// the epoch also rejects any scan that was already in flight, so it
+    /// cannot put those entries back.
+    pub fn remove_from_installed_cache(&self, pubfileids: &[String]) {
+        if pubfileids.is_empty() {
+            return;
+        }
+        self.installed_epoch
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if let Ok(mut guard) = self.installed_cache.lock() {
+            if let Some(items) = guard.as_mut() {
+                items.retain(|item| !pubfileids.contains(&item.pubfileid));
+            }
         }
     }
 

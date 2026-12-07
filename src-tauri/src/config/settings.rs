@@ -167,6 +167,15 @@ impl SettingsService {
             .and_then(|v| v.as_str().map(ToString::to_string))
             .unwrap_or_default()
     }
+
+    /// Whether every launch should remove Workshop folders whose Steam
+    /// subscription is gone. Off by default: deleting wallpapers is never
+    /// something the app should start doing until the user asks for it.
+    pub fn get_auto_clean_unsubscribed(&self) -> bool {
+        self.get(crate::config::KEY_AUTO_CLEAN_UNSUBSCRIBED)
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    }
 }
 
 pub(crate) fn normalize_settings_path(path: &str) -> &str {
@@ -199,6 +208,9 @@ fn default_settings() -> Value {
                 "preload_next_page": true,
                 "auto_check_updates": true,
                 "auto_apply_last_downloaded": false,
+                // Opt-in startup sweep for Workshop folders Steam no longer
+                // subscribes to. Read by services::installed_cleanup.
+                "auto_clean_unsubscribed": false,
                 "skip_version": "",
                 "save_window_state": true,
                 "show_active_filters": false,
@@ -267,5 +279,30 @@ mod tests {
             .set(key, Value::Bool(true))
             .expect("set should succeed");
         assert_eq!(service.get(key), Some(Value::Bool(true)));
+    }
+
+    #[test]
+    fn auto_clean_unsubscribed_defaults_to_false() {
+        let defaults = default_settings();
+        let value = resolve_value(&defaults, crate::config::KEY_AUTO_CLEAN_UNSUBSCRIBED);
+        assert_eq!(value, Some(&Value::Bool(false)));
+    }
+
+    #[test]
+    fn auto_clean_unsubscribed_round_trips() {
+        let service = SettingsService {
+            path: std::env::temp_dir().join("weave_auto_clean_test.json"),
+            data: Mutex::new(default_settings()),
+        };
+        let key = crate::config::KEY_AUTO_CLEAN_UNSUBSCRIBED;
+        assert!(!service.get_auto_clean_unsubscribed());
+        service
+            .set(key, Value::Bool(true))
+            .expect("set should succeed");
+        assert!(service.get_auto_clean_unsubscribed());
+        service
+            .set(key, Value::Bool(false))
+            .expect("set should succeed");
+        assert!(!service.get_auto_clean_unsubscribed());
     }
 }

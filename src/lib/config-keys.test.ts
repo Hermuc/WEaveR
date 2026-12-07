@@ -6,6 +6,14 @@ describe("CONFIG_KEYS", () => {
     // Drifting here silently disables the sticky sign-out flag.
     expect(CONFIG_KEYS.ACCOUNT_AUTO_LOGIN).toBe("account.auto_login");
   });
+
+  it("matches the backend auto-clean key byte-for-byte", () => {
+    // Drifting here silently leaves the startup sweep reading a key the UI
+    // never writes, so the switch would look broken.
+    expect(CONFIG_KEYS.AUTO_CLEAN_UNSUBSCRIBED).toBe(
+      "general.behavior.auto_clean_unsubscribed",
+    );
+  });
 });
 
 describe("shouldAttemptAutoLogin", () => {
