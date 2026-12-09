@@ -65,17 +65,8 @@ jobs:
         run: cargo fmt -- --check
         working-directory: src-tauri
 
-      - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
-        working-directory: src-tauri
-
-      - name: Cargo Check
-        run: cargo check --all-targets
-        working-directory: src-tauri
-
-      - name: Cargo Test
-        run: cargo test
-        working-directory: src-tauri
+      # Clippy / Check / Test run in the Windows job: the we-sync path
+      # dependency uses Win32/MTP APIs and does not compile on Linux.
 
   rust-windows:
     name: Rust Check & Test (Windows)
@@ -96,6 +87,10 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: "src-tauri -> target"
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+        working-directory: src-tauri
 
       - name: Cargo Check
         run: cargo check --all-targets
