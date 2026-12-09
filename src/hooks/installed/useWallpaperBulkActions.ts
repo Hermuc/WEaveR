@@ -310,7 +310,13 @@ export function useWallpaperBulkActions({
 
   const handleOpenFolder = async (item: InstalledWallpaper) => {
     if (!inTauri) return;
-    await tryInvoke("open_path", { path: item.folder });
+    const res = await tryInvokeAction("open_path", { path: item.folder });
+    if (!res.ok) {
+      pushToast(
+        `${t("messages.open_folder_failed")}: ${res.error}`,
+        "error",
+      );
+    }
   };
 
   const handleCopyId = async (item: InstalledWallpaper) => {

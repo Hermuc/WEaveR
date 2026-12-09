@@ -620,14 +620,46 @@ impl WorkshopClient {
         let url = url_builder::build_collection_url(collection_id);
         let started = std::time::Instant::now();
         let resp = self.client.get(&url).send().await?;
-        let status = resp.status().as_u16();
-        let html = resp.text().await?;
+        let status = resp.status();
+        let status_code = status.as_u16();
+        let elapsed = started.elapsed().as_millis() as u64;
+
+        // A 429/502 page is not an empty collection. Parsing it used to return
+        // `CollectionContents::default()`, which the UI rendered as
+        // "No wallpapers found" with no title — indistinguishable from a real
+        // empty collection.
+        if status_code == 429 {
+            log::warn!("[collection] {collection_id} -> HTTP 429 (rate limited)");
+            debug::record("collection", &url, status_code, elapsed, "", 0);
+            return Err(anyhow::anyhow!(
+                "Rate limit exceeded (429). Please try again later."
+            ));
+        }
+        if !status.is_success() {
+            log::warn!(
+                "[collection] {collection_id} -> HTTP {status_code} ({})",
+                status.canonical_reason().unwrap_or("unknown")
+            );
+            debug::record("collection", &url, status_code, elapsed, "", 0);
+            return Err(anyhow::anyhow!(
+                "Steam collection request failed with HTTP {status_code} ({})",
+                status.canonical_reason().unwrap_or("unknown")
+            ));
+        }
+
+        let html = match resp.text().await {
+            Ok(html) => html,
+            Err(e) => {
+                log::warn!("[collection] {collection_id} body read failed: {e}");
+                return Err(e.into());
+            }
+        };
         let contents = parser::parse_collection_contents(&html, collection_id);
         debug::record(
             "collection",
             &url,
-            status,
-            started.elapsed().as_millis() as u64,
+            status_code,
+            elapsed,
             &html,
             contents.items.len() as u32,
         );

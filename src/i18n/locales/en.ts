@@ -161,6 +161,7 @@ export default {
     tags: "Tags:",
     showing_wallpapers: "Showing {{start}}-{{end}} of {{total}} wallpapers",
     no_wallpapers_found: "No wallpapers found",
+    collection_load_failed: "Failed to load collection",
     size_filter_no_results: "Nothing in this range. Try widening the size bounds.",
     size_filter_discovered: "{{discovered}} wallpapers match the size filter",
     size_filter_truncated:
@@ -220,6 +221,9 @@ export default {
     source_workshop: "Steam Workshop",
     source_defaultprojects: "Bundled",
 
+    installed_load_failed: "Failed to load installed wallpapers",
+    setting_save_failed: "Failed to save setting",
+    open_folder_failed: "Failed to open folder",
     download_started: "Download started!",
     watch_while_downloading: "Watch while downloading",
     streaming_starting: "Preparing stream…",

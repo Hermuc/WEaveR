@@ -21,7 +21,7 @@ import { usePaginationContext } from "@/hooks/usePaginationContext";
 import { useWorkshopPage } from "@/hooks/useWorkshopPage";
 import { describeDownloadError } from "@/lib/errors";
 import { useWatchWhileDownloading } from "@/hooks/useWatchWhileDownloading";
-import { inTauri, tryInvoke, tryInvokeAction } from "@/lib/tauri";
+import { inTauri, tryInvokeAction } from "@/lib/tauri";
 import { CollectionContents, WorkshopItem } from "@/types/workshop";
 
 export default function CollectionsView() {
@@ -70,7 +70,7 @@ export default function CollectionsView() {
       ? getViewPage("collection", requestedCollectionId)
       : getViewPage("collections");
     setPage(savedPage);
-  }, [requestedCollectionId, getViewPage, setPage]);
+  }, [requestedCollectionId, getViewPage, setPage, t]);
 
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -90,14 +90,19 @@ export default function CollectionsView() {
           });
           return;
         }
-        const c = await tryInvoke<CollectionContents>(
+        const outcome = await tryInvokeAction<CollectionContents>(
           "workshop_get_collection",
           { collectionId: requestedCollectionId },
         );
-        if (c) setOpened(c);
+        if (outcome.ok && outcome.value) {
+          setOpened(outcome.value);
+        } else {
+          const detail = outcome.ok ? "empty response" : outcome.error;
+          pushToast(`${t("labels.collection_load_failed")}: ${detail}`, "error");
+        }
       })();
     }
-  }, [requestedCollectionId, sub]);
+  }, [requestedCollectionId, sub, t]);
 
 
   useEffect(() => {
@@ -150,10 +155,16 @@ export default function CollectionsView() {
       });
       return;
     }
-    const c = await tryInvoke<CollectionContents>("workshop_get_collection", {
-      collectionId: item.pubfileid,
-    });
-    if (c) setOpened(c);
+    const outcome = await tryInvokeAction<CollectionContents>(
+      "workshop_get_collection",
+      { collectionId: item.pubfileid },
+    );
+    if (outcome.ok && outcome.value) {
+      setOpened(outcome.value);
+    } else {
+      const detail = outcome.ok ? "empty response" : outcome.error;
+      pushToast(`${t("labels.collection_load_failed")}: ${detail}`, "error");
+    }
   };
 
   const { watch: handleWatch, state: watchState } = useWatchWhileDownloading();

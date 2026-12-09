@@ -1,6 +1,8 @@
 import { create } from "zustand";
 
+import i18n from "@/i18n";
 import { inTauri, tryInvoke } from "@/lib/tauri";
+import { pushToast } from "@/stores/toasts";
 import type { InstalledMetadata, InstalledWallpaper } from "@/types/workshop";
 
 /**
@@ -67,14 +69,20 @@ export const useInstalledStore = create<InstalledState>((set, get) => ({
     // grid can render correctly, and issuing them in sequence would double the
     // wait on a cold cache.
     const [items, meta] = await Promise.all([
-      tryInvoke<InstalledWallpaper[]>("we_list_installed", { force: true }, []),
+      tryInvoke<InstalledWallpaper[]>("we_list_installed", { force: true }),
       tryInvoke<Record<string, InstalledMetadata>>(
         "metadata_get_all",
         undefined,
         {},
       ),
     ]);
-    get().setAll(items ?? [], meta ?? {});
+    if (!items) {
+      // Do NOT overwrite the cache with an empty list when the scan itself
+      // failed: that renders as "no wallpapers installed" and hides the error.
+      pushToast(i18n.t("messages.installed_load_failed"), "error");
+      return;
+    }
+    get().setAll(items, meta ?? {});
   },
   isInstalled: (pubfileid) => Boolean(get().byId[pubfileid]),
   get: (pubfileid) => get().byId[pubfileid],

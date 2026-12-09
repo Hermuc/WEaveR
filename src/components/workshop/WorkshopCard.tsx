@@ -21,7 +21,7 @@ import { useAppStore } from "@/stores/app";
 import { useInstalledStore } from "@/stores/installed";
 import { useTasksStore } from "@/stores/tasks";
 import { pushToast } from "@/stores/toasts";
-import { inTauri, tryInvoke, tryInvokeOk } from "@/lib/tauri";
+import { inTauri, tryInvoke, tryInvokeAction, tryInvokeOk } from "@/lib/tauri";
 import { maybeMinimize } from "@/lib/window";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -133,7 +133,13 @@ export default function WorkshopCard({
   };
   const openFolderInstalled = async (inst: InstalledWallpaper) => {
     if (!inTauri) return;
-    await tryInvoke("open_path", { path: inst.folder });
+    const res = await tryInvokeAction("open_path", { path: inst.folder });
+    if (!res.ok) {
+      pushToast(
+        `${t("messages.open_folder_failed")}: ${res.error}`,
+        "error",
+      );
+    }
   };
   const deleteInstalled = async (inst: InstalledWallpaper) => {
     if (inTauri) {
@@ -172,23 +178,23 @@ export default function WorkshopCard({
       return;
     }
 
-    const ok = await tryInvokeOk("we_delete_wallpaper", {
+    const res = await tryInvokeAction("we_delete_wallpaper", {
       pubfileid: inst.pubfileid,
     });
 
-    if (ok) {
+    if (res.ok) {
       pushToast(t("messages.wallpaper_deleted"), "success");
       // Refresh in background to sync state across all views
       void refreshInstalled();
       // State will update when refreshInstalled completes
       // isDeleting will remain true until the card re-renders without installed status
     } else {
-      // Rollback on error
+      // Rollback on error. Surface the real reason: this used to hard-code
+      // "wallpaper is active", which hid permission/file errors.
       setIsDeleting(false);
       addOptimistic(inst.pubfileid, inst);
       pushToast(
-        t("messages.cannot_delete_active_single") ||
-          "Wallpaper is currently active — switch first.",
+        `${t("messages.delete_failed") || "Delete failed"}: ${res.error}`,
         "error",
       );
     }

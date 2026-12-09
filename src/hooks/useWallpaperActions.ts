@@ -3,6 +3,7 @@ import { useTranslation } from "@/i18n/hooks";
 import { useAppStore } from "@/stores/app";
 import { useInstalledStore } from "@/stores/installed";
 import { inTauri, tryInvoke } from "@/lib/tauri";
+import { pushToast } from "@/stores/toasts";
 import { useRefreshStore } from "@/stores/refresh";
 import { InstalledWallpaper, InstalledMetadata } from "@/types/workshop";
 
@@ -69,11 +70,16 @@ export function useWallpaperActions() {
     const [list, meta] = await Promise.all([
       tryInvoke<InstalledWallpaper[]>("we_list_installed", {
         force: opts?.force ?? false,
-      }, []),
+      }),
       tryInvoke<Record<string, InstalledMetadata>>("metadata_get_all", undefined, {}),
     ]);
-    const next = list ?? [];
-    setItems(next);
+    if (!list) {
+      pushToast(t("messages.installed_load_failed"), "error");
+      setLoading(false);
+      hasLoadedRef.current = true;
+      return;
+    }
+    setItems(list);
     setMetaMap(meta ?? {});
     // NOTE: deliberately not writing back to the global store here. setAll()
     // bumps updateCounter, which this hook also watches, so writing back
@@ -82,7 +88,7 @@ export function useWallpaperActions() {
 
     setLoading(false);
     hasLoadedRef.current = true;
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // weDirectory starts empty and is filled during bootstrap; waiting for the

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use tauri::command;
 
-use crate::commands::AppStateHandle;
+use crate::commands::{map_err, AppStateHandle};
 
 #[derive(Serialize)]
 pub struct LanguageInfo {
@@ -22,6 +22,11 @@ pub fn i18n_get_available_languages(state: AppStateHandle<'_>) -> Vec<LanguageIn
 
 #[command]
 pub fn i18n_set_language(state: AppStateHandle<'_>, language: String) -> Result<(), String> {
-    state.settings.read().set_language(&language);
-    Ok(())
+    // Persist the language; returning Ok on a failed write silently reverted
+    // the UI to English on the next launch.
+    state
+        .settings
+        .read()
+        .set("general.appearance.language", serde_json::Value::String(language))
+        .map_err(map_err)
 }

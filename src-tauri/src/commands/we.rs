@@ -23,7 +23,13 @@ pub fn we_set_directory(state: AppStateHandle<'_>, path: String) -> Result<(), S
         return Err("Not a Wallpaper Engine directory".into());
     }
     state.we_client.write().set_directory(Some(dir));
-    state.settings.read().set_directory(&path);
+    // Persist first: if the settings file cannot be written, the next launch
+    // would silently lose the directory the user just picked.
+    state
+        .settings
+        .read()
+        .set("system.directory", serde_json::Value::String(path))
+        .map_err(map_err)?;
     Ok(())
 }
 
@@ -112,20 +118,34 @@ pub async fn we_apply_properties(
     tauri::async_runtime::spawn_blocking(move || {
         let we = client.read();
 
-        // Find all monitors where this wallpaper is active
+        // Find all monitors where this wallpaper is active. Report the failure
+        // instead of swallowing it: the preset UI used to look saved while
+        // Wallpaper Engine had rejected the update.
         let mut applied_any = false;
+        let mut last_error: Option<String> = None;
         for i in 0..8 {
             if let Some(active_id) = we.current_wallpaper_pubfileid(i) {
                 if active_id == pubfileid {
-                    let _ = we.apply_properties(&properties, Some(i));
-                    applied_any = true;
+                    if let Err(e) = we.apply_properties(&properties, Some(i)) {
+                        log::warn!("[we] apply_properties monitor {i} failed: {e}");
+                        last_error = Some(e.to_string());
+                    } else {
+                        applied_any = true;
+                    }
                 }
             }
         }
 
         // Fallback if not currently active on any known monitor (though it won't be visible)
         if !applied_any {
-            let _ = we.apply_properties(&properties, None);
+            if let Err(e) = we.apply_properties(&properties, None) {
+                return Err(e.to_string());
+            }
+            applied_any = true;
+        }
+
+        if !applied_any {
+            return Err(last_error.unwrap_or_else(|| "failed to apply properties".to_string()));
         }
 
         Ok(())
@@ -154,9 +174,12 @@ fn save_project_properties_blocking(
     let json_path = std::path::PathBuf::from(&project_json_path);
     let backup_path = json_path.with_file_name("project_backup.json");
 
-    // Create a backup if it doesn't exist
+    // Create a backup if it doesn't exist. A backup failure is not fatal for
+    // the save itself, but it must be visible in the log.
     if !backup_path.exists() && json_path.exists() {
-        let _ = std::fs::copy(&json_path, &backup_path);
+        if let Err(e) = std::fs::copy(&json_path, &backup_path) {
+            log::warn!("[we] could not back up project.json: {e}");
+        }
     }
 
     if let Ok(raw) = std::fs::read_to_string(&json_path) {
@@ -184,11 +207,11 @@ fn save_project_properties_blocking(
                 }
             }
 
-            // Write it back
-            let _ = std::fs::write(
-                &json_path,
-                serde_json::to_string_pretty(&config).unwrap_or_default(),
-            );
+            // Write it back. A failed write must not report success.
+            let raw = serde_json::to_string_pretty(&config)
+                .map_err(|e| format!("Failed to serialize project.json: {e}"))?;
+            std::fs::write(&json_path, raw)
+                .map_err(|e| format!("Failed to write project.json: {e}"))?;
             return Ok(());
         }
     }

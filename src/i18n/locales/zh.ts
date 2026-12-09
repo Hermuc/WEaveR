@@ -161,6 +161,7 @@ export default {
     tags: "标签：",
     showing_wallpapers: "显示第 {{start}}-{{end}} 张，共 {{total}} 张壁纸",
     no_wallpapers_found: "未找到壁纸",
+    collection_load_failed: "加载合集失败",
     size_filter_no_results: "当前范围没有找到结果，可放宽体积范围试试。",
     size_filter_discovered: "已发现 {{discovered}} 条符合体积条件",
     size_filter_truncated: "符合条件的结果较少，已显示全部 {{discovered}} 条，可放宽范围。",
@@ -219,6 +220,9 @@ export default {
     source_workshop: "创意工坊",
     source_defaultprojects: "内置",
 
+    installed_load_failed: "加载已安装壁纸失败",
+    setting_save_failed: "设置保存失败",
+    open_folder_failed: "打开文件夹失败",
     download_started: "下载已开始！",
     watch_while_downloading: "边下边看",
     streaming_starting: "正在准备播放…",

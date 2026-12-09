@@ -67,7 +67,12 @@ export default function VideoSettingsTab() {
   const savePlayerPath = async (value: string) => {
     if (!inTauri) return;
     await invoke("config_set", { path: "video_stream.player_path", value }).catch(
-      () => undefined,
+      (err) => {
+        pushToast(
+          `${t("messages.setting_save_failed")}: ${String(err)}`,
+          "error",
+        );
+      },
     );
     await refreshPlayer();
   };

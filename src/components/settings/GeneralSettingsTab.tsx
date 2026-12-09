@@ -247,7 +247,12 @@ export default function GeneralSettingsTab() {
                 void invoke("config_set", {
                   path: "settings.account.account.infinite_retry_accounts",
                   value: v,
-                }).catch(() => undefined);
+                }).catch((err) => {
+                  pushToast(
+                    `${t("messages.setting_save_failed")}: ${String(err)}`,
+                    "error",
+                  );
+                });
               }
             }}
           />

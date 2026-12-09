@@ -2,7 +2,9 @@ import React, { useEffect, useState } from "react";
 import { HelpCircle } from "lucide-react";
 import { Tooltip } from "@/components/common/Tooltip";
 import { Switch } from "@/components/common/Switch";
+import i18n from "@/i18n";
 import { inTauri, invoke, tryInvoke } from "@/lib/tauri";
+import { pushToast } from "@/stores/toasts";
 
 
 
@@ -94,7 +96,13 @@ export function SettingSwitch({
       onCheckedChange={(v) => {
         setValue(v);
         if (inTauri) {
-          void invoke("config_set", { path, value: v }).catch(() => undefined);
+          void invoke("config_set", { path, value: v }).catch((err) => {
+            setValue(!v);
+            pushToast(
+              `${i18n.t("messages.setting_save_failed")}: ${String(err)}`,
+              "error",
+            );
+          });
         }
       }}
     />

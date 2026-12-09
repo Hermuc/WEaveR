@@ -14,7 +14,7 @@ import {
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { open as openPath } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "@/i18n/hooks";
-import { inTauri, tryInvoke, tryInvokeOk, tryInvokeAction } from "@/lib/tauri";
+import { inTauri, tryInvoke, tryInvokeAction } from "@/lib/tauri";
 import { pushToast } from "@/stores/toasts";
 import { maybeMinimize } from "@/lib/window";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -166,7 +166,13 @@ export default function DetailsActionButtons({
 
   const overlayOpenFolder = async () => {
     if (!installedHandle) return;
-    await tryInvokeOk("open_path", { path: installedHandle.folder });
+    const res = await tryInvokeAction("open_path", { path: installedHandle.folder });
+    if (!res.ok) {
+      pushToast(
+        `${t("messages.open_folder_failed")}: ${res.error}`,
+        "error",
+      );
+    }
   };
 
   const overlayDelete = async () => {
