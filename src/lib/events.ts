@@ -36,6 +36,10 @@ export const EVENTS = {
   AUTH_DONE: "auth://done",
 
   // --- Steam webview session ---
+  /** Emitted after startup cookie sync so views can refresh with the session. */
+  STEAM_COOKIES_READY: "steam://cookies-ready",
+  /** Emitted when a background verify finds the stored session revoked. */
+  STEAM_SESSION_EXPIRED: "steam://session-expired",
   STEAM_LOGIN_SUCCESS: "steam-login-success",
   /// Emitted when the OAuth sign-in reached the Steam Guard step that needs a
   /// tap in the Steam mobile app, so the dialog can say so instead of spinning.

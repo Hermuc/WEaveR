@@ -99,6 +99,7 @@ impl SteamSessionService {
             access_token: access_token.to_string(),
             refresh_token: refresh_token.to_string(),
             saved_at: token::unix_now() as u64,
+            ..Default::default()
         };
         self.accounts
             .set_session(account, session.clone())
@@ -109,6 +110,21 @@ impl SteamSessionService {
             token::describe_aud(&session.refresh_token)
         );
         Ok(session)
+    }
+
+    /// Persist the cosmetic profile fields next to the tokens so the startup
+    /// fast path can render the real nickname/avatar without a network call.
+    pub fn save_profile(&self, account: &str, profile: &crate::workshop::SteamAccount) {
+        let Some(mut session) = self.accounts.session_for(account) else {
+            return;
+        };
+        session.persona_name = profile.persona_name.clone();
+        session.account_name = profile.account_name.clone();
+        session.profile_url = profile.profile_url.clone();
+        session.avatar_url = profile.avatar_url.clone();
+        if let Err(e) = self.accounts.set_session(account, session) {
+            log::warn!("[steam-session] could not save profile for {account}: {e}");
+        }
     }
 
     /// Return a usable access token for the account, refreshing it when needed.
@@ -234,6 +250,7 @@ impl SteamSessionService {
             access_token: pair.access_token.clone(),
             refresh_token: local,
             saved_at: token::unix_now() as u64,
+            ..Default::default()
         };
         self.accounts
             .set_session(account, session)
@@ -300,7 +317,7 @@ async fn refresh_with_timeout(
     refresh_token: &str,
 ) -> Result<Option<refresh::TokenPair>, AppError> {
     match tokio::time::timeout(
-        std::time::Duration::from_secs(60),
+        std::time::Duration::from_secs(20),
         refresh::refresh_access_token(account, steam_id, refresh_token, false),
     )
     .await

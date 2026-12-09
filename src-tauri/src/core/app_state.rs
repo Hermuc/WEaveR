@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use parking_lot::RwLock;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use parking_lot::Mutex;
 
@@ -128,6 +128,7 @@ impl AppState {
         let workshop = self.workshop.clone();
         let accounts = self.accounts.clone();
         let steam_session = self.steam_session.clone();
+        let app_handle = self.app_handle.clone();
         std::thread::spawn(move || {
             // Wait for the main thread to reach the event loop.
             //
@@ -190,7 +191,7 @@ impl AppState {
                     }
                 }
                 log::info!("[startup] steam session restored: {restored}");
-                let synced = match steam_webview.sync_cookies().await {
+                let (mut synced, mut sync_ok) = match steam_webview.sync_cookies().await {
                     Ok(n) => {
                         if n > 0 {
                             log::info!("Synced {} cookies from WebView2 on startup", n);
@@ -198,11 +199,11 @@ impl AppState {
                         } else {
                             log::debug!("No cookies to sync from WebView2");
                         }
-                        n
+                        (n, true)
                     }
                     Err(e) => {
                         log::warn!("Failed to sync cookies from WebView2: {}", e);
-                        0
+                        (0, false)
                     }
                 };
 
@@ -212,14 +213,32 @@ impl AppState {
                 // no longer costs the user their session.
                 if synced == 0 && steam_webview.restore_cookie_db() {
                     match steam_webview.sync_cookies().await {
-                        Ok(n) if n > 0 => {
-                            log::info!("Restored {} cookies from backup on startup", n);
-                            workshop.clear_caches();
+                        Ok(n) => {
+                            synced = n;
+                            sync_ok = true;
+                            if n > 0 {
+                                log::info!("Restored {} cookies from backup on startup", n);
+                                workshop.clear_caches();
+                            } else {
+                                log::debug!("Backup restored but no cookies were readable");
+                            }
                         }
-                        Ok(_) => log::debug!("Backup restored but no cookies were readable"),
-                        Err(e) => log::warn!("Re-sync after restore failed: {}", e),
+                        Err(e) => {
+                            sync_ok = false;
+                            log::warn!("Re-sync after restore failed: {}", e);
+                        }
                     }
                 }
+
+                // Always tell the UI that the startup sync finished. A silent
+                // zero/failed sync used to leave "signed in" over an empty
+                // workshop with no way to tell why.
+                app_handle
+                    .emit(
+                        "steam://cookies-ready",
+                        serde_json::json!({ "ok": sync_ok && synced > 0, "synced": synced }),
+                    )
+                    .ok();
             });
         });
     }

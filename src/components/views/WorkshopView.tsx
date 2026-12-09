@@ -44,15 +44,12 @@ export default function WorkshopView() {
   const accountIndex = useAppStore((s) => s.accountIndex);
   const [selected, setSelected] = useState<WorkshopItem | null>(null);
 
-  // Get the saved page for workshop view
-  const currentPage = getViewPage("workshop");
-
-  // Sync filters.page with the view-specific page
+  // Restore the saved page when the view mounts. Do not react to filter
+  // changes: those reset `filters.page` to 1, and this effect would put the
+  // old page back (the same "2 / 1" bug as the Collections view).
   useEffect(() => {
-    if (filters.page !== currentPage) {
-      setPage(currentPage);
-    }
-  }, [currentPage, filters.page, setPage]);
+    setPage(getViewPage("workshop"));
+  }, [getViewPage, setPage]);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 

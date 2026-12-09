@@ -9,6 +9,7 @@ import { useUpdaterStore } from "@/stores/updater";
 import { useAppStore, ThemeCode } from "@/stores/app";
 import { TaskPhase, useTasksStore } from "@/stores/tasks";
 import { useInstalledStore } from "@/stores/installed";
+import { useRefreshStore } from "@/stores/refresh";
 import { useSteamSessionStore, SteamAccountInfo } from "@/stores/steam-session";
 import i18n from "@/i18n";
 import {
@@ -158,6 +159,27 @@ export function useBootstrap() {
       void useInstalledStore.getState().refresh();
 
       await Promise.all([
+        listen<{ ok: boolean; synced: number }>(
+          EVENTS.STEAM_COOKIES_READY,
+          (event) => {
+            if (event.payload?.ok) {
+              // Startup cookie sync finished with a session: re-run the
+              // current view so a page that loaded while the cookie was still
+              // missing (the "signed in but 18+ empty" window) picks it up.
+              useRefreshStore.getState().trigger();
+            } else if (useSteamSessionStore.getState().phase === "logged-in") {
+              // We claimed "signed in" from the local token cache, but the
+              // session cookies did not arrive. Tell the user instead of
+              // leaving an unexplained empty workshop.
+              pushToast(i18n.t("bootstrap.session_restore_failed"), "warning");
+            }
+          },
+        ),
+        listen(EVENTS.STEAM_SESSION_EXPIRED, () => {
+          // Background verification: the locally cached token is no longer
+          // accepted by Steam. Drop the optimistic "signed in" badge.
+          useSteamSessionStore.getState().setSignedOut();
+        }),
         listen<{
           phase: string;
           message: string;

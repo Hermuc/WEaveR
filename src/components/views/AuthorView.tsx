@@ -50,15 +50,14 @@ export default function AuthorView() {
     setViewPage("author", 1, profileUrl);
   };
 
-  // Get the saved page for this author
-  const currentPage = getViewPage("author", profileUrl);
-
-  // Sync filters.page with the view-specific page
+  // Restore the saved page when switching authors. Do not react to filter
+  // changes: those reset `filters.page` to 1, and this effect would put the
+  // old page back.
   useEffect(() => {
-    if (profileUrl && filters.page !== currentPage) {
-      setPage(currentPage);
+    if (profileUrl) {
+      setPage(getViewPage("author", profileUrl));
     }
-  }, [profileUrl, currentPage, filters.page, setPage]);
+  }, [profileUrl, getViewPage, setPage]);
 
   const key = useMemo(
     () =>

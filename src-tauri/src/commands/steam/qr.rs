@@ -309,6 +309,84 @@ pub async fn steam_qr_login_finalize(
 pub async fn steam_probe_account(state: AppStateHandle<'_>) -> Result<serde_json::Value, String> {
     use crate::services::steam_session::SessionState;
 
+    let account_name = state.accounts.preferred_parser_credentials().username;
+
+    // Fast path for startup: a stored session whose access OR refresh token is
+    // still valid means the user is signed in for UI purposes. Return before
+    // touching the webview or the refresh lock: the previous flow refreshed the
+    // token, verified it against Steam and then fetched the profile page, all
+    // while `init_cookies` held the same refresh lock — 30+ seconds before the
+    // sidebar said "signed in". `init_cookies` still refreshes and installs
+    // the cookie in the background, so the first workshop request is correct.
+    if !account_name.is_empty() {
+        if let Some(session) = state.steam_session.stored(&account_name) {
+            use crate::services::steam_session::token::{is_usable, TokenKind};
+            if is_usable(&session.access_token, &session.steam_id, TokenKind::Access)
+                || is_usable(&session.refresh_token, &session.steam_id, TokenKind::Refresh)
+            {
+                log::info!("[probe] steam_probe_account -> signed_in (cached)");
+
+                // Fast path for the UI, background verification for the truth.
+                // A JWT that has not expired locally can still be revoked by
+                // Steam (password change / "sign out everywhere"), so the probe
+                // must not claim a dead session is alive forever.
+                let app = state.app_handle.clone();
+                let sessions = state.steam_session.clone();
+                let workshop = state.workshop.clone();
+                let account = account_name.clone();
+                tauri::async_runtime::spawn(async move {
+                    let Ok(Some(access)) = sessions.ensure_access_token(&account).await else {
+                        return;
+                    };
+                    let Some(stored) = sessions.stored(&account) else {
+                        return;
+                    };
+                    let verdict = sessions
+                        .verify(&stored.steam_id, &access, Some(&stored.refresh_token))
+                        .await;
+                    match verdict {
+                        SessionState::SignedOut => {
+                            log::warn!(
+                                "[probe] background verify: session expired for {account}"
+                            );
+                            app.emit("steam://session-expired", account.clone()).ok();
+                        }
+                        SessionState::SignedIn => {
+                            if let Some(profile) = tokio::time::timeout(
+                                std::time::Duration::from_secs(3),
+                                workshop.current_account(),
+                            )
+                            .await
+                            .ok()
+                            .flatten()
+                            {
+                                sessions.save_profile(&account, &profile);
+                            }
+                        }
+                        SessionState::Unknown => {}
+                    }
+                });
+
+                let profile = SteamAccount {
+                    persona_name: session.persona_name.clone(),
+                    account_name: if session.account_name.is_empty() {
+                        account_name.clone()
+                    } else {
+                        session.account_name.clone()
+                    },
+                    steamid: session.steam_id.clone(),
+                    profile_url: session.profile_url.clone(),
+                    avatar_url: session.avatar_url.clone(),
+                };
+                return Ok(signed_in_json(
+                    Some(profile),
+                    &session.steam_id,
+                    &account_name,
+                ));
+            }
+        }
+    }
+
     state.steam_webview.ensure_profile_loaded().await;
 
     // Prefer the session service's authoritative verification: it builds the
@@ -316,7 +394,6 @@ pub async fn steam_probe_account(state: AppStateHandle<'_>) -> Result<serde_json
     // went through the reqwest cookie jar, which can lag behind a freshly
     // installed cookie and reported `signed_out` for a valid session — that
     // false negative is what made startup re-run `steam_restore_session`.
-    let account_name = state.accounts.preferred_parser_credentials().username;
     if !account_name.is_empty() {
         if let Ok(Some(access)) = state.steam_session.ensure_access_token(&account_name).await {
             if let Some(session) = state.steam_session.stored(&account_name) {
@@ -335,8 +412,19 @@ pub async fn steam_probe_account(state: AppStateHandle<'_>) -> Result<serde_json
                 return match verdict {
                     SessionState::SignedIn => {
                         // Fetch the profile for the sidebar; a failure here is
-                        // cosmetic, so fall back to the minimal identity.
-                        let profile = state.workshop.current_account().await;
+                        // cosmetic, so fall back to the minimal identity. Bound
+                        // it: the profile page goes through the same local
+                        // proxy as the workshop and can take seconds.
+                        let profile = tokio::time::timeout(
+                            std::time::Duration::from_secs(2),
+                            state.workshop.current_account(),
+                        )
+                        .await
+                        .ok()
+                        .flatten();
+                        if let Some(ref p) = profile {
+                            state.steam_session.save_profile(&account_name, p);
+                        }
                         Ok(signed_in_json(profile, &session.steam_id, &account_name))
                     }
                     SessionState::SignedOut => Ok(serde_json::json!({ "state": "signed_out" })),

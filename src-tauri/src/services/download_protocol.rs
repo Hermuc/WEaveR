@@ -20,6 +20,18 @@ pub fn is_steam_guard_prompt(line: &str) -> bool {
     let lower = line.to_lowercase();
     (lower.contains("enter") && lower.contains("code"))
         || lower.contains("auth code sent to your email")
+        || is_mobile_app_confirm(&lower)
+}
+
+/// DepotDownloader's mobile-confirmation wording:
+/// "STEAM GUARD! Use the Steam Mobile App to confirm your sign in...".
+/// Kept separate because both the blocking-prompt reader and the line
+/// classifier must recognise it.
+fn is_mobile_app_confirm(lower: &str) -> bool {
+    lower.contains("steam guard")
+        && (lower.contains("mobile app")
+            || lower.contains("confirm your sign in")
+            || lower.contains("confirm the sign in"))
 }
 
 /// Build the `DepotDownloaderMod` command for one download attempt.
@@ -67,7 +79,8 @@ pub fn classify_progress_line(line: &str, output_dir: &str) -> LineVerdict {
         || lower.contains("auth code")
         || lower.contains("2 factor")
         || lower.contains("authenticator app");
-    let needs_app_confirm = lower.contains("waiting for steam guard app confirmation");
+    let needs_app_confirm = lower.contains("waiting for steam guard app confirmation")
+        || is_mobile_app_confirm(&lower);
 
     LineVerdict {
         progress,
@@ -115,6 +128,24 @@ mod tests {
         assert!(v.needs_app_confirm);
         assert!(v.marks_started);
         assert!(!v.needs_code);
+    }
+
+    #[test]
+    fn flags_the_mobile_app_prompt_depot_downloader_actually_prints() {
+        let v = classify_progress_line(
+            "STEAM GUARD! Use the Steam Mobile App to confirm your sign in...",
+            "/out",
+        );
+        assert!(v.needs_app_confirm);
+        assert!(v.marks_started);
+        assert!(!v.needs_code);
+    }
+
+    #[test]
+    fn recognises_the_mobile_app_prompt_as_a_blocking_line() {
+        assert!(is_steam_guard_prompt(
+            "STEAM GUARD! Use the Steam Mobile App to confirm your sign in..."
+        ));
     }
 
     #[test]

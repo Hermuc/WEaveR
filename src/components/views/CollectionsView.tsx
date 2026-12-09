@@ -5,6 +5,7 @@ import { ArrowLeft, Info, Layers } from "lucide-react";
 
 import WorkshopCard from "@/components/workshop/WorkshopCard";
 import WorkshopGrid from "@/components/workshop/WorkshopGrid";
+import WorkshopUnavailable from "@/components/workshop/WorkshopUnavailable";
 import FilterBar from "@/components/workshop/FilterBar";
 import WorkshopFilterDrawer from "@/components/workshop/WorkshopFilterDrawer";
 import DetailsPanel from "@/components/common/DetailsPanel";
@@ -15,6 +16,7 @@ import { useFiltersStore } from "@/stores/filters";
 import { useAppStore } from "@/stores/app";
 import { useNavStore } from "@/stores/nav";
 import { pushToast } from "@/stores/toasts";
+import { useRefreshStore } from "@/stores/refresh";
 import { usePaginationContext } from "@/hooks/usePaginationContext";
 import { useWorkshopPage } from "@/hooks/useWorkshopPage";
 import { describeDownloadError } from "@/lib/errors";
@@ -58,17 +60,17 @@ export default function CollectionsView() {
     }
   }
 
-  // Get the saved page for this collection or main collections view
-  const currentPage = requestedCollectionId
-    ? getViewPage("collection", requestedCollectionId)
-    : getViewPage("collections");
-
-  // Sync filters.page with the view-specific page
+  // Restore the saved page only when switching between the collections list
+  // and a single collection. Deliberately NOT when filters change: a filter
+  // change resets `filters.page` to 1, and re-applying an old saved page here
+  // would request an out-of-range page (the "2 / 1" empty state after changing
+  // the age rating while on page 2).
   useEffect(() => {
-    if (filters.page !== currentPage) {
-      setPage(currentPage);
-    }
-  }, [requestedCollectionId, currentPage, filters.page, setPage]);
+    const savedPage = requestedCollectionId
+      ? getViewPage("collection", requestedCollectionId)
+      : getViewPage("collections");
+    setPage(savedPage);
+  }, [requestedCollectionId, getViewPage, setPage]);
 
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +107,7 @@ export default function CollectionsView() {
     }
   }, [filters.page]);
 
-  const { page, loading } = useWorkshopPage({
+  const { page, loading, error } = useWorkshopPage({
     cmd: "workshop_browse_collections",
     filters,
     enabled: !requestedCollectionId,
@@ -239,7 +241,9 @@ export default function CollectionsView() {
       <div className="relative flex flex-1 overflow-hidden">
         <WorkshopFilterDrawer open={showAdvanced} />
         <div ref={scrollContainerRef} className="flex-1 overflow-auto px-4 pt-3 pb-20">
-          {loading ? (
+          {error ? (
+            <WorkshopUnavailable onRetry={() => useRefreshStore.getState().trigger()} />
+          ) : loading ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
               {Array.from({ length: 30 }).map((_, i) => (
                 <SkeletonCard key={i} />

@@ -24,7 +24,7 @@ use prost::Message;
 
 use crate::errors::AppError;
 
-const REFRESH_TIMEOUT: Duration = Duration::from_secs(20);
+const REFRESH_TIMEOUT: Duration = Duration::from_secs(8);
 const GENERATE_URL: &str =
     "https://api.steampowered.com/IAuthenticationService/GenerateAccessTokenForApp/v1/";
 
@@ -43,17 +43,22 @@ pub async fn refresh_access_token(
     refresh_token: &str,
     allow_renewal: bool,
 ) -> Result<TokenPair, AppError> {
-    let cm_error = match refresh_via_cm(account_name, steam_id, refresh_token, allow_renewal).await
-    {
+    // HTTP first. In this deployment api.steampowered.com goes through the
+    // local Steamcommunity_302 proxy and answers in ~1s, while the CM mesh can
+    // take tens of seconds. CM stays as the fallback for networks where the
+    // web API is blocked but CM is reachable.
+    let http_error = match refresh_via_http(steam_id, refresh_token, allow_renewal).await {
         Ok(pair) => return Ok(pair),
-        Err(e) => e,
+        Err(e) => {
+            log::warn!("[steam-session] HTTP refresh failed: {e}");
+            e
+        }
     };
-    log::warn!("[steam-session] CM refresh failed: {cm_error}");
 
-    match refresh_via_http(steam_id, refresh_token, allow_renewal).await {
+    match refresh_via_cm(account_name, steam_id, refresh_token, allow_renewal).await {
         Ok(pair) => Ok(pair),
-        Err(http_error) => Err(AppError::network(format!(
-            "cm: {cm_error}; http: {http_error}"
+        Err(cm_error) => Err(AppError::network(format!(
+            "http: {http_error}; cm: {cm_error}"
         ))),
     }
 }
@@ -184,6 +189,17 @@ async fn refresh_via_http(
     refresh_token: &str,
     allow_renewal: bool,
 ) -> Result<TokenPair, AppError> {
+    refresh_via_http_with_url(GENERATE_URL, steam_id, refresh_token, allow_renewal).await
+}
+
+/// Same transport with an injectable URL, so the request/response contract can
+/// be exercised against a local test server without touching Steam.
+async fn refresh_via_http_with_url(
+    url: &str,
+    steam_id: &str,
+    refresh_token: &str,
+    allow_renewal: bool,
+) -> Result<TokenPair, AppError> {
     let client = reqwest::Client::builder()
         .timeout(REFRESH_TIMEOUT)
         .build()
@@ -193,7 +209,7 @@ async fn refresh_via_http(
         form.push(("renewal_type", "1"));
     }
     let response = client
-        .post(GENERATE_URL)
+        .post(url)
         .form(&form)
         .send()
         .await
@@ -257,5 +273,43 @@ mod tests {
         };
         assert_eq!(pair.access_token, "a");
         assert!(pair.refresh_token.is_none());
+    }
+
+    /// The HTTP transport must parse Steam's response shape and keep a rotated
+    /// refresh token. This is the path startup now tries first, so a silent
+    /// parse failure would make every launch fall back to the slow CM mesh.
+    #[tokio::test]
+    async fn http_refresh_parses_access_and_rotated_refresh_token() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind test server");
+        let addr = listener.local_addr().expect("local addr");
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else {
+                    break;
+                };
+                let mut buf = [0u8; 2048];
+                let _ = stream.read(&mut buf).await;
+                let body =
+                    r#"{"response":{"access_token":"access-token","refresh_token":"rotated-token"}}"#;
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                let _ = stream.write_all(response.as_bytes()).await;
+                let _ = stream.shutdown().await;
+            }
+        });
+
+        let url = format!("http://{addr}/generate");
+        let pair = refresh_via_http_with_url(&url, "76561198000000001", "old-token", false)
+            .await
+            .expect("HTTP refresh must parse the response");
+        assert_eq!(pair.access_token, "access-token");
+        assert_eq!(pair.refresh_token.as_deref(), Some("rotated-token"));
     }
 }

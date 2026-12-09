@@ -167,6 +167,7 @@ mod tests {
             access_token: "eyJhbGciOiJSUzI1NiJ9.test".into(),
             refresh_token: "refresh-abc".into(),
             saved_at: 0,
+            ..Default::default()
         };
         let cookies = session.login_cookies();
         assert_eq!(cookies.len(), 2, "community and store domains");
@@ -195,6 +196,7 @@ mod tests {
                     access_token: "access".into(),
                     refresh_token: "refresh".into(),
                     saved_at: 12345,
+                    ..Default::default()
                 },
             )
             .unwrap();
@@ -206,6 +208,37 @@ mod tests {
         assert_eq!(s.steam_id, "76561198000000001");
         assert_eq!(s.access_token, "access");
         assert_eq!(s.refresh_token, "refresh");
+    }
+
+    /// The cosmetic profile fields must survive the same encrypted round-trip:
+    /// the startup fast path reads them without a network call.
+    #[test]
+    fn session_profile_fields_survive_the_encrypted_round_trip() {
+        let dir = TempDir::new().unwrap();
+        {
+            let mgr = AccountManager::from_runtime(dir.path());
+            mgr.add_user_account("re_ann1", "pw").unwrap();
+            mgr.set_session(
+                "re_ann1",
+                StoredSteamSession {
+                    steam_id: "76561198000000001".into(),
+                    access_token: "access".into(),
+                    refresh_token: "refresh".into(),
+                    saved_at: 1,
+                    persona_name: "Persona".into(),
+                    account_name: "re_ann1".into(),
+                    profile_url: "https://steamcommunity.com/id/re_ann1".into(),
+                    avatar_url: "https://example.com/a.jpg".into(),
+                },
+            )
+            .unwrap();
+        }
+        let reopened = AccountManager::from_runtime(dir.path());
+        let s = reopened
+            .session_for("re_ann1")
+            .expect("session must persist");
+        assert_eq!(s.persona_name, "Persona");
+        assert_eq!(s.avatar_url, "https://example.com/a.jpg");
     }
 
     #[test]

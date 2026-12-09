@@ -548,15 +548,32 @@ impl WorkshopClient {
         }
         let started = std::time::Instant::now();
         let resp = self.client.get(url).send().await?;
-        let status = resp.status().as_u16();
+        let status = resp.status();
+        let status_code = status.as_u16();
+        let elapsed = started.elapsed().as_millis() as u64;
+
+        // A non-2xx response is an error page, not an empty catalogue. Steam
+        // (or a local reverse proxy such as Steamcommunity_302) can return
+        // 502/503 with an empty body; parsing that would produce an empty
+        // `WorkshopPage` and cache it, so the same filter would keep showing
+        // "no results" long after the network recovered. Surface the status
+        // and never cache it.
+        if !status.is_success() {
+            debug::record("browse", url, status_code, elapsed, "", 0);
+            anyhow::bail!(
+                "Steam Workshop request failed with HTTP {status_code} ({}); response not cached",
+                status.canonical_reason().unwrap_or("unknown")
+            );
+        }
+
         let html = resp.text().await?;
         let mut parsed = parser::parse_browse(&html, page);
         parsed.current_page = page.max(parsed.current_page);
         debug::record(
             "browse",
             url,
-            status,
-            started.elapsed().as_millis() as u64,
+            status_code,
+            elapsed,
             &html,
             parsed.items.len() as u32,
         );
@@ -705,5 +722,52 @@ mod size_key_tests {
         let first = base();
         let fifth = WorkshopFilters { page: 5, ..base() };
         assert_eq!(key(&first), key(&fifth));
+    }
+}
+
+#[cfg(test)]
+mod http_status_tests {
+    use super::*;
+
+    /// A 502/503 response is an error page, not "no results". Regression for
+    /// the Mature filter looking permanently empty: parsing the error page
+    /// produced an empty WorkshopPage, which was then served from the page
+    /// cache until the app restarted.
+    #[tokio::test]
+    async fn browse_url_does_not_cache_error_pages() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind test server");
+        let addr = listener.local_addr().expect("local addr");
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else {
+                    break;
+                };
+                let mut buf = [0u8; 1024];
+                let _ = stream.read(&mut buf).await;
+                let response =
+                    "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                let _ = stream.write_all(response.as_bytes()).await;
+                let _ = stream.shutdown().await;
+            }
+        });
+
+        let client = WorkshopClient::new(PathBuf::new());
+        let url = format!("http://{addr}/workshop/browse/");
+        let first = client
+            .browse_url(&url, 1)
+            .await
+            .expect_err("502 must be an error");
+        assert!(first.to_string().contains("502"), "{first}");
+        // Must hit the server again: if the error page had been cached, this
+        // would return Ok(empty page) instead of the same error.
+        let second = client
+            .browse_url(&url, 1)
+            .await
+            .expect_err("must not be cached");
+        assert!(second.to_string().contains("502"), "{second}");
     }
 }

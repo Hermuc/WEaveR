@@ -55,6 +55,17 @@ pub struct StoredSteamSession {
     /// Unix seconds, used to reason about token freshness.
     #[serde(default)]
     pub saved_at: u64,
+    /// Cosmetic profile fields, persisted so the startup fast path can show
+    /// the real nickname/avatar without a network call. Older files simply
+    /// leave these empty and the UI falls back to the account name.
+    #[serde(default)]
+    pub persona_name: String,
+    #[serde(default)]
+    pub account_name: String,
+    #[serde(default)]
+    pub profile_url: String,
+    #[serde(default)]
+    pub avatar_url: String,
 }
 
 impl StoredSteamSession {

@@ -398,6 +398,8 @@ export default {
     login_waiting: "等待确认…",
     login_mobile_confirm:
       "请在手机上确认登录：打开 Steam 手机应用 → 确认 → 在「Steam Guard」中批准本次登录。此窗口会等待最多 5 分钟。",
+    download_app_confirm_title: "Steam 手机确认",
+    download_app_confirm_close: "关闭",
     login_title: "Steam 登录",
     steam_window_title: "请在弹出的 Steam 窗口中完成登录",
     steam_window_help:
@@ -690,6 +692,7 @@ export default {
     extract_failed: "解包失败（{{id}}）：{{status}}",
     extract_completed: "解包完成：{{id}}",
     steam_app_confirm: "请在 Steam 手机应用中确认登录。",
+    session_restore_failed: "登录会话恢复失败：cookie 没有同步成功，工坊可能需要重新登录。",
   },
   faq: {
     login_issues_q: "应用内出现 Steam 登录错误",

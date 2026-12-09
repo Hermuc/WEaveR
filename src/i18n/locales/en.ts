@@ -402,6 +402,8 @@ export default {
     login_waiting: "Waiting…",
     login_mobile_confirm:
       "Confirm the sign-in on your phone: open the Steam mobile app, then approve this login under Steam Guard. This dialog waits up to 5 minutes.",
+    download_app_confirm_title: "Confirm on Steam Mobile",
+    download_app_confirm_close: "Close",
     login_title: "Steam Login",
     steam_window_title: "Finish signing in inside the Steam window",
     steam_window_help:
@@ -694,6 +696,7 @@ export default {
     extract_failed: "Extract failed ({{id}}): {{status}}",
     extract_completed: "Extract completed: {{id}}",
     steam_app_confirm: "Please approve the login in your Steam Mobile App.",
+    session_restore_failed: "Session restore failed: cookies did not sync; the Workshop may need a fresh sign-in.",
   },
   faq: {
     login_issues_q: "Steam login error occurs in the app",
