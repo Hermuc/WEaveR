@@ -60,7 +60,9 @@ jobs:
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - name: Rustfmt
-        run: cargo fmt --all -- --check
+        # Do NOT use --all here: it also formats the local path dependency
+        # (../we-sync), whose own repository is not rustfmt-clean.
+        run: cargo fmt -- --check
         working-directory: src-tauri
 
       - name: Clippy
