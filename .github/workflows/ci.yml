@@ -45,7 +45,7 @@ jobs:
         run: git clone --depth 1 https://github.com/Hermuc/we-sync.git "$GITHUB_WORKSPACE/../we-sync"
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.98.1
         with:
           components: rustfmt, clippy
 
@@ -88,7 +88,7 @@ jobs:
         run: git clone --depth 1 https://github.com/Hermuc/we-sync.git "$env:GITHUB_WORKSPACE/../we-sync"
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.98.1
 
       - name: Rust Cache
         uses: swatinem/rust-cache@v2
