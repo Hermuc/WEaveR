@@ -27,6 +27,9 @@ pub fn i18n_set_language(state: AppStateHandle<'_>, language: String) -> Result<
     state
         .settings
         .read()
-        .set("general.appearance.language", serde_json::Value::String(language))
+        .set(
+            "general.appearance.language",
+            serde_json::Value::String(language),
+        )
         .map_err(map_err)
 }

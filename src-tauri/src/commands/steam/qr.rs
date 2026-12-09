@@ -322,7 +322,11 @@ pub async fn steam_probe_account(state: AppStateHandle<'_>) -> Result<serde_json
         if let Some(session) = state.steam_session.stored(&account_name) {
             use crate::services::steam_session::token::{is_usable, TokenKind};
             if is_usable(&session.access_token, &session.steam_id, TokenKind::Access)
-                || is_usable(&session.refresh_token, &session.steam_id, TokenKind::Refresh)
+                || is_usable(
+                    &session.refresh_token,
+                    &session.steam_id,
+                    TokenKind::Refresh,
+                )
             {
                 log::info!("[probe] steam_probe_account -> signed_in (cached)");
 
@@ -346,9 +350,7 @@ pub async fn steam_probe_account(state: AppStateHandle<'_>) -> Result<serde_json
                         .await;
                     match verdict {
                         SessionState::SignedOut => {
-                            log::warn!(
-                                "[probe] background verify: session expired for {account}"
-                            );
+                            log::warn!("[probe] background verify: session expired for {account}");
                             app.emit("steam://session-expired", account.clone()).ok();
                         }
                         SessionState::SignedIn => {

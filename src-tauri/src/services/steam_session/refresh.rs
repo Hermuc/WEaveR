@@ -293,8 +293,7 @@ mod tests {
                 };
                 let mut buf = [0u8; 2048];
                 let _ = stream.read(&mut buf).await;
-                let body =
-                    r#"{"response":{"access_token":"access-token","refresh_token":"rotated-token"}}"#;
+                let body = r#"{"response":{"access_token":"access-token","refresh_token":"rotated-token"}}"#;
                 let response = format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                     body.len(),

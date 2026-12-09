@@ -79,8 +79,8 @@ pub fn classify_progress_line(line: &str, output_dir: &str) -> LineVerdict {
         || lower.contains("auth code")
         || lower.contains("2 factor")
         || lower.contains("authenticator app");
-    let needs_app_confirm = lower.contains("waiting for steam guard app confirmation")
-        || is_mobile_app_confirm(&lower);
+    let needs_app_confirm =
+        lower.contains("waiting for steam guard app confirmation") || is_mobile_app_confirm(&lower);
 
     LineVerdict {
         progress,
