@@ -39,6 +39,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # `we-sync` is a path dependency at ../../we-sync (sibling of the repo
+      # directory), so the checkout is not enough on its own.
+      - name: Checkout we-sync dependency
+        run: git clone --depth 1 https://github.com/Hermuc/we-sync.git "$GITHUB_WORKSPACE/../we-sync"
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -76,6 +81,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # `we-sync` is a path dependency at ../../we-sync (sibling of the repo
+      # directory), so the checkout is not enough on its own.
+      - name: Checkout we-sync dependency
+        run: git clone --depth 1 https://github.com/Hermuc/we-sync.git "$env:GITHUB_WORKSPACE/../we-sync"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
