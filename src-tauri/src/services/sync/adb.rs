@@ -11,6 +11,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::core::platform::hide_console_window;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdbDevice {
     pub serial: String,
@@ -71,8 +73,18 @@ pub fn parse_devices(output: &str) -> Vec<AdbDevice> {
     out
 }
 
+/// Build an adb command that never creates a visible console window.
+///
+/// adb.exe is a console program; without CREATE_NO_WINDOW every poll (every
+/// few seconds) flashes a Windows Terminal / conhost window.
+fn adb_command(adb: &Path) -> Command {
+    let mut command = Command::new(adb);
+    hide_console_window(&mut command);
+    command
+}
+
 pub fn list_devices(adb: &Path) -> Result<Vec<AdbDevice>, String> {
-    let output = Command::new(adb)
+    let output = adb_command(adb)
         .args(["devices", "-l"])
         .output()
         .map_err(|error| format!("adb devices failed: {error}"))?;
@@ -87,7 +99,7 @@ fn quote(value: &str) -> String {
 }
 
 fn shell(adb: &Path, serial: &str, command: &str) -> Result<String, String> {
-    let output = Command::new(adb)
+    let output = adb_command(adb)
         .args(["-s", serial, "shell", command])
         .output()
         .map_err(|error| format!("adb shell failed: {error}"))?;
@@ -160,7 +172,7 @@ pub fn push_file(
 ) -> Result<(), String> {
     let part = format!("{remote}.part");
     remove_remote(adb, serial, &part);
-    let mut child = Command::new(adb)
+    let mut child = adb_command(adb)
         .args(["-s", serial, "push", "-p"])
         .arg(local)
         .arg(&part)
