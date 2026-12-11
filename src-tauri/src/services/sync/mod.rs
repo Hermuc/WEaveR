@@ -103,8 +103,9 @@ impl SyncService {
     }
 
     pub fn save_config(&self, value: serde_json::Value) -> Result<(), AppError> {
-        let cfg: config::SyncConfig = serde_json::from_value(value)
-            .map_err(|error| AppError::new(ErrorCode::Config, format!("invalid sync config: {error}")))?;
+        let cfg: config::SyncConfig = serde_json::from_value(value).map_err(|error| {
+            AppError::new(ErrorCode::Config, format!("invalid sync config: {error}"))
+        })?;
         config::save(&self.settings.read(), &cfg)
             .map_err(|error| AppError::internal(error.to_string()))?;
         // Persisting must succeed even when the engine is not running; only

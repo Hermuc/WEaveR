@@ -152,6 +152,9 @@ mod tests {
     fn remote_names_are_safe() {
         assert_eq!(remote_name("a/b:c*?", "42"), "a_b_c__ [42].mp4");
         assert_eq!(remote_name("", "42"), "video [42].mp4");
-        assert_eq!(remote_path("/sdcard/.WEFT/", "x.mp4"), "/sdcard/.WEFT/x.mp4");
+        assert_eq!(
+            remote_path("/sdcard/.WEFT/", "x.mp4"),
+            "/sdcard/.WEFT/x.mp4"
+        );
     }
 }

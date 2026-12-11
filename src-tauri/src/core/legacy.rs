@@ -28,7 +28,11 @@ pub fn migrate_app_data_dir(current: &Path, legacy: &Path) {
         return;
     }
     if std::fs::rename(legacy, current).is_ok() {
-        log::info!("[legacy] migrated app data {} -> {}", legacy.display(), current.display());
+        log::info!(
+            "[legacy] migrated app data {} -> {}",
+            legacy.display(),
+            current.display()
+        );
         return;
     }
     match copy_dir(legacy, current) {

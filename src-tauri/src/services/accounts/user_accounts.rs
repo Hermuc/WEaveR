@@ -106,8 +106,7 @@ impl UserAccountsStore {
         let file_path = app_data_dir.join("user_accounts.enc");
         let cipher = build_cipher(SALT);
         let legacy_cipher = build_cipher(LEGACY_SALT);
-        let (accounts, migrated) =
-            load_accounts(&file_path, &cipher, &legacy_cipher);
+        let (accounts, migrated) = load_accounts(&file_path, &cipher, &legacy_cipher);
         if migrated {
             // Re-encrypt with the current salt once; a failure leaves the old
             // blob in place so the next launch can try again.

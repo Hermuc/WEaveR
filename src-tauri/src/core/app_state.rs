@@ -334,7 +334,11 @@ pub fn resolve_app_data_dir() -> PathBuf {
         return migrate_in(&home, ".weft", crate::core::legacy::LEGACY_HOME_DIR_NAME);
     }
 
-    migrate_in(Path::new("."), "WEFT", crate::core::legacy::LEGACY_DATA_DIR_NAME)
+    migrate_in(
+        Path::new("."),
+        "WEFT",
+        crate::core::legacy::LEGACY_DATA_DIR_NAME,
+    )
 }
 
 /// Resolve one candidate and migrate the old-named sibling into it once.

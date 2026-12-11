@@ -36,11 +36,7 @@ impl EngineHandle {
     }
 }
 
-pub fn spawn(
-    cfg: SyncConfig,
-    data_dir: PathBuf,
-    events: Sender<SyncEventDto>,
-) -> EngineHandle {
+pub fn spawn(cfg: SyncConfig, data_dir: PathBuf, events: Sender<SyncEventDto>) -> EngineHandle {
     let (tx, rx) = channel();
     let join = std::thread::Builder::new()
         .name("weft-sync".to_string())
@@ -191,7 +187,11 @@ impl Worker {
             }
             if self.failed.contains(&item.id)
                 || self.queued.contains(&item.id)
-                || self.current.as_ref().map(|c| c.id == item.id).unwrap_or(false)
+                || self
+                    .current
+                    .as_ref()
+                    .map(|c| c.id == item.id)
+                    .unwrap_or(false)
             {
                 continue;
             }
@@ -214,11 +214,7 @@ impl Worker {
     }
 
     fn pump(&mut self) {
-        if self.transfer.is_some()
-            || self.paused
-            || self.transfer_paused
-            || self.queue.is_empty()
-        {
+        if self.transfer.is_some() || self.paused || self.transfer_paused || self.queue.is_empty() {
             return;
         }
         let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else {
@@ -309,11 +305,7 @@ impl Worker {
         let Some(transfer) = self.transfer.take() else {
             return;
         };
-        let percent = transfer
-            .progress
-            .lock()
-            .map(|value| *value)
-            .unwrap_or(0.0);
+        let percent = transfer.progress.lock().map(|value| *value).unwrap_or(0.0);
         let done = (transfer.size as f64 * percent / 100.0) as u64;
         self.emit(SyncEventDto::Progress {
             name: transfer.name.clone(),
@@ -386,12 +378,14 @@ impl Worker {
             }
             Cmd::SetPaused(value) => {
                 self.paused = value;
-                self.log(if value {
-                    "同步已暂停"
-                } else {
-                    "同步已恢复"
-                }
-                .to_string());
+                self.log(
+                    if value {
+                        "同步已暂停"
+                    } else {
+                        "同步已恢复"
+                    }
+                    .to_string(),
+                );
             }
             Cmd::SetTransferPaused(value) => {
                 self.transfer_paused = value;

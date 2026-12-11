@@ -4,7 +4,7 @@
 //! size probe (skip already-copied files), push with progress, and rename /
 //! remove for the .part handshake.
 
-use std::io::{BufRead, BufReader, Read};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -130,14 +130,20 @@ pub fn parse_percent(line: &str) -> Option<f64> {
     digits.parse::<f64>().ok()
 }
 
-fn read_progress<R: Read>(
-    reader: R,
-    progress: Arc<Mutex<f64>>,
-) {
-    for line in BufReader::new(reader).lines().map_while(Result::ok) {
-        if let Some(percent) = parse_percent(&line) {
-            if let Ok(mut current) = progress.lock() {
-                *current = percent;
+fn read_progress<R: Read>(mut reader: R, progress: Arc<Mutex<f64>>) {
+    // adb push -p writes progress records separated by \r, not only by
+    // newlines. BufRead::lines() would miss them and leave the UI stuck at 0%.
+    let mut buffer = [0u8; 4096];
+    while let Ok(read) = reader.read(&mut buffer) {
+        if read == 0 {
+            break;
+        }
+        let chunk = String::from_utf8_lossy(&buffer[..read]);
+        for part in chunk.split(['\r', '\n']) {
+            if let Some(percent) = parse_percent(part) {
+                if let Ok(mut current) = progress.lock() {
+                    *current = percent;
+                }
             }
         }
     }
@@ -181,8 +187,12 @@ pub fn push_file(
         }
         match child.try_wait() {
             Ok(Some(status)) => {
-                if let Some(handle) = stdout { let _ = handle.join(); }
-                if let Some(handle) = stderr { let _ = handle.join(); }
+                if let Some(handle) = stdout {
+                    let _ = handle.join();
+                }
+                if let Some(handle) = stderr {
+                    let _ = handle.join();
+                }
                 if !status.success() {
                     remove_remote(adb, serial, &part);
                     return Err(format!("adb push exited with {status}"));
@@ -220,6 +230,14 @@ mod tests {
         assert_eq!(parse_percent("[ 42%] /sdcard/a.mp4"), Some(42.0));
         assert_eq!(parse_percent("100% done"), Some(100.0));
         assert_eq!(parse_percent("no progress"), None);
+    }
+
+    #[test]
+    fn reads_progress_delimited_by_carriage_returns() {
+        let mut input = std::io::Cursor::new(b"[ 10%] /sdcard/a.mp4\r[ 42%] /sdcard/a.mp4\r");
+        let progress = Arc::new(Mutex::new(0.0));
+        read_progress(&mut input, progress.clone());
+        assert_eq!(*progress.lock().unwrap(), 42.0);
     }
 
     #[test]

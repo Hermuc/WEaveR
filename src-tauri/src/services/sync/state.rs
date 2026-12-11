@@ -52,10 +52,14 @@ impl SyncState {
         }
     }
 
-    pub fn needs_sync(&self, id: &str, remote_name: &str, size: u64) -> bool {
+    /// A workshop title can change while the media file stays identical.
+    /// Treat the item as synced when the id and byte size match, even if the
+    /// remote name recorded by an older build differs; otherwise the engine
+    /// would re-push multi-gigabyte wallpapers after a cosmetic title edit.
+    pub fn needs_sync(&self, id: &str, _remote_name: &str, size: u64) -> bool {
         match self.items.get(id) {
             None => true,
-            Some(item) => item.size != size || item.remote_name != remote_name,
+            Some(item) => item.size != size,
         }
     }
 
@@ -101,7 +105,7 @@ mod tests {
         assert!(state.needs_sync("1", "a.mp4", 10));
         state.mark("1", "a.mp4", 10, 0);
         assert!(!state.needs_sync("1", "a.mp4", 10));
-        assert!(state.needs_sync("1", "b.mp4", 10));
+        assert!(!state.needs_sync("1", "renamed.mp4", 10));
         assert!(state.needs_sync("1", "a.mp4", 11));
     }
 

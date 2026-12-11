@@ -159,7 +159,7 @@ mod tests {
                 "target": { "remote_dir": "/sdcard/.WE" },
                 "transport": { "adb_path": "C:/adb.exe" }
               }
-            }"#
+            }"#,
         );
         let cfg = load(&settings);
         assert!(!cfg.auto_start);
