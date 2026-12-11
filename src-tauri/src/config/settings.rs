@@ -211,6 +211,11 @@ fn default_settings() -> Value {
                 // Opt-in startup sweep for Workshop folders Steam no longer
                 // subscribes to. Read by services::installed_cleanup.
                 "auto_clean_unsubscribed": false,
+                // Whether the Installed view lists Wallpaper Engine's bundled
+                // sample projects. Off by default: those folders belong to
+                // Steam and reappear on update, so the UI hides them instead
+                // of pretending they can be deleted.
+                "show_builtin_wallpapers": false,
                 "skip_version": "",
                 "save_window_state": true,
                 "show_active_filters": false,
@@ -279,6 +284,13 @@ mod tests {
             .set(key, Value::Bool(true))
             .expect("set should succeed");
         assert_eq!(service.get(key), Some(Value::Bool(true)));
+    }
+
+    #[test]
+    fn show_builtin_wallpapers_defaults_to_false() {
+        let defaults = default_settings();
+        let value = resolve_value(&defaults, crate::config::KEY_SHOW_BUILTIN_WALLPAPERS);
+        assert_eq!(value, Some(&Value::Bool(false)));
     }
 
     #[test]

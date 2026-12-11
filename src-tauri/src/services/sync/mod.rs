@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::config::SettingsService;
 use crate::errors::AppError;
-use state::{SyncStatus, SyncStatusCache};
+use state::{ChannelSpeed, SyncStatus, SyncStatusCache};
 
 pub struct SyncService {
     app: AppHandle,
@@ -101,6 +101,17 @@ impl SyncService {
     pub fn status(&self) -> SyncStatus {
         let mut status = self.cache.lock().snapshot();
         status.running = self.handle.lock().is_some();
+        // Channel speeds live in we-sync's state file, not in the event stream.
+        // SyncState::load() already treats a missing/corrupt file as empty, so
+        // a fresh install or a damaged state file cannot break the status call.
+        status.channel_stats = we_sync::state::SyncState::load()
+            .channel_stats
+            .into_iter()
+            .filter_map(|(channel, stat)| {
+                let mbps = stat.mbps();
+                (mbps > 0.0).then_some(ChannelSpeed { channel, mbps })
+            })
+            .collect();
         status
     }
 
@@ -126,11 +137,24 @@ impl SyncService {
             .map_err(|e| AppError::validation(format!("invalid sync config: {e}")))?;
         config::save(&self.settings.read(), &parsed)
             .map_err(|e| AppError::config(format!("save sync config: {e}")))?;
+        // Persisting the config must succeed even when the engine is not running
+        // (sync_on_start=false, or startup failed). Only forward the change to a
+        // live engine; the old code returned "sync engine is not running" after
+        // the settings had already been written, which made a successful save
+        // look like a failure in the UI.
         let dirty = {
             let guard = self.handle.lock();
-            guard.as_ref().map(|handle| handle.dirty.clone())
+            match guard.as_ref() {
+                Some(handle) => {
+                    handle
+                        .tx
+                        .send(we_sync::engine::Cmd::SetConfig(Box::new(parsed.clone())))
+                        .map_err(|e| AppError::internal(e.to_string()))?;
+                    Some(handle.dirty.clone())
+                }
+                None => None,
+            }
         };
-        self.send(we_sync::engine::Cmd::SetConfig(Box::new(parsed.clone())))?;
         if let Some(dirty) = dirty {
             // The workshop directory may have changed; recreate the watch.
             *self.watcher.lock() = None;

@@ -19,8 +19,16 @@ pub struct SyncStatus {
     pub device: Option<super::event::DeviceDto>,
     pub progress: Option<Progress>,
     pub stats: StatsDto,
+    /// Historical throughput per channel, read from we-sync's sync-state.json.
+    pub channel_stats: Vec<ChannelSpeed>,
     pub queue: usize,
     pub logs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ChannelSpeed {
+    pub channel: String,
+    pub mbps: f64,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]

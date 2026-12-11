@@ -14,6 +14,14 @@ describe("CONFIG_KEYS", () => {
       "general.behavior.auto_clean_unsubscribed",
     );
   });
+
+  it("matches the backend show-builtin key byte-for-byte", () => {
+    // Drifting here silently ignores the switch: built-in samples stay
+    // hidden (or visible) regardless of what the user picked.
+    expect(CONFIG_KEYS.SHOW_BUILTIN_WALLPAPERS).toBe(
+      "general.behavior.show_builtin_wallpapers",
+    );
+  });
 });
 
 describe("shouldAttemptAutoLogin", () => {

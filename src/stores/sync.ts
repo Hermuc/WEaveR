@@ -15,6 +15,12 @@ export interface SyncProgress {
   total: number;
 }
 
+/** Historical per-channel throughput recorded by we-sync's auto selection. */
+export interface SyncChannelSpeed {
+  channel: string;
+  mbps: number;
+}
+
 export interface SyncStats {
   uploaded: number;
   skipped: number;
@@ -30,13 +36,14 @@ export interface SyncStatus {
   device: SyncDevice | null;
   progress: SyncProgress | null;
   stats: SyncStats;
+  channel_stats: SyncChannelSpeed[];
   queue: number;
   logs: string[];
 }
 
 const EMPTY_STATS: SyncStats = { uploaded: 0, skipped: 0, failed: 0, filtered: 0 };
 
-export const EMPTY_SYNC_STATUS: SyncStatus = {
+const EMPTY_SYNC_STATUS: SyncStatus = {
   running: false,
   paused: false,
   transfer_paused: false,
@@ -44,6 +51,7 @@ export const EMPTY_SYNC_STATUS: SyncStatus = {
   device: null,
   progress: null,
   stats: EMPTY_STATS,
+  channel_stats: [],
   queue: 0,
   logs: [],
 };

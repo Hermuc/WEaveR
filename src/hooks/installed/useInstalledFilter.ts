@@ -7,6 +7,8 @@ import {
   GENRE_TAG_KEYS,
   type LocalSortKey,
 } from "@/lib/filterConfig";
+import { isVisibleSource } from "@/lib/installedVisibility";
+import { useShowBuiltinWallpapers } from "@/hooks/installed/useShowBuiltinWallpapers";
 import { InstalledWallpaper, InstalledMetadata } from "@/types/workshop";
 
 interface UseInstalledFilterArgs {
@@ -39,6 +41,9 @@ export function useInstalledFilter({ items, metaMap }: UseInstalledFilterArgs) {
   const showAdvanced = useFiltersStore((s) => s.showInstalledAdvanced);
   const setShowAdvanced = useFiltersStore((s) => s.setShowInstalledAdvanced);
   const downloadTasks = useTasksStore((s) => s.tasks);
+  // Bundled Wallpaper Engine samples are hidden unless the user opts in.
+  // This is a display filter only — see lib/installedVisibility.ts.
+  const { showBuiltinWallpapers } = useShowBuiltinWallpapers();
 
   const tagsFor = useMemo(
     () =>
@@ -114,6 +119,7 @@ export function useInstalledFilter({ items, metaMap }: UseInstalledFilterArgs) {
     );
 
     let result = items.filter((item) => {
+      if (!isVisibleSource(item, showBuiltinWallpapers)) return false;
       if (downloadingIds.has(item.pubfileid)) return false;
 
       if (q) {
@@ -219,6 +225,7 @@ export function useInstalledFilter({ items, metaMap }: UseInstalledFilterArgs) {
     metaFor,
     metaMap,
     downloadTasks,
+    showBuiltinWallpapers,
   ]);
 
   const toggleTag = (tag: string) => {

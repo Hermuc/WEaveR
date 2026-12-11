@@ -211,7 +211,7 @@ WEaveR/
 │   │   ├── dialogs/                  # 弹窗与对话框（法律声明、更新、登录/两步验证、批量下载等）
 │   │   ├── installed/                # 已安装壁纸组件（Grid、SelectionBar、Toolbar、WallpaperCard）
 │   │   ├── layout/                   # 应用布局组件（Sidebar、TitleBar、TopBar）
-│   │   ├── settings/                 # 设置组件（通用、账号、快捷键、设置对话框）
+│   │   ├── settings/                 # 设置组件（通用、账户、视频、快捷键、设置对话框）
 │   │   ├── tasks/                    # 任务抽屉组件（TasksDrawer）
 │   │   ├── views/                    # 视图/页面（创意工坊、合集、已安装、作者）
 │   │   └── workshop/                 # 创意工坊组件（Card、FilterBar、Pagination）

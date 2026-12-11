@@ -17,7 +17,7 @@ interface TooltipProps {
  * Mounting them together on a view switch produced visible flashes of empty
  * overlays. A single provider removes both the duplication and the flicker.
  */
-export function TooltipProvider({
+function TooltipProvider({
   children,
   delay = 250,
 }: {

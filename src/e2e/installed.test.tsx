@@ -10,6 +10,10 @@ import { useAppStore } from "@/stores/app";
 import { useTasksStore } from "@/stores/tasks";
 import { useMetadataInitStore } from "@/stores/metadata-init";
 import { useFiltersStore, DEFAULT_FILTERS } from "@/stores/filters";
+import {
+  DEFAULT_SHOW_BUILTIN_WALLPAPERS,
+  useInstalledPrefsStore,
+} from "@/stores/installedPrefs";
 
 const mockWallpapers = [
   {
@@ -64,6 +68,10 @@ describe("Installed View E2E Tests (F1)", () => {
       filters: DEFAULT_FILTERS,
       showAdvanced: false,
     });
+    useInstalledPrefsStore.setState({
+      showBuiltinWallpapers: DEFAULT_SHOW_BUILTIN_WALLPAPERS,
+      hydrated: false,
+    });
 
     registerCommandMock("we_list_installed", () => mockWallpapers);
     registerCommandMock("metadata_get_all", () => ({
@@ -91,6 +99,27 @@ describe("Installed View E2E Tests (F1)", () => {
       name: /clean unsubscribed/i,
     });
     expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("T1.1.1c hides bundled wallpapers by default and reveals them on demand", async () => {
+    const bundled = {
+      ...mockWallpapers[0],
+      pubfileid: "3000001",
+      title: "Bundled Sample",
+      source: "defaultprojects",
+    };
+    registerCommandMock("we_list_installed", () => [...mockWallpapers, bundled]);
+    registerCommandMock("config_get", () => null);
+
+    render(<InstalledView />);
+
+    expect(await screen.findByText("Nature Wallpaper")).toBeInTheDocument();
+    expect(screen.queryByText("Bundled Sample")).not.toBeInTheDocument();
+
+    const toggle = await screen.findByRole("switch", { name: /show bundled/i });
+    await userEvent.click(toggle);
+
+    expect(await screen.findByText("Bundled Sample")).toBeInTheDocument();
   });
 
   it("T1.1.2 should search and filter wallpapers by title", async () => {

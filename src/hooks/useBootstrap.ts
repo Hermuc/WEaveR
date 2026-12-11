@@ -525,7 +525,7 @@ async function syncSteamSession() {
   }
 }
 
-export async function maybeCheckForUpdates() {
+async function maybeCheckForUpdates() {
   if (!inTauri) return;
   const enabled = await tryInvoke<boolean>(
     "config_get",
@@ -567,7 +567,7 @@ async function maybeAutoApply(pubfileid: string) {
   }
 }
 
-export async function registerWindowStatePersistence() {
+async function registerWindowStatePersistence() {
   if (!inTauri) return;
   try {
     const win = getCurrentWindow();

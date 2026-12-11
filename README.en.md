@@ -211,7 +211,7 @@ WEaveR/
 │   │   ├── dialogs/                  # Modals & Dialogs (Legal, Update, Login/2FA, MultiDownload, etc.)
 │   │   ├── installed/                # Installed wallpapers components (Grid, SelectionBar, Toolbar, WallpaperCard)
 │   │   ├── layout/                   # App layout components (Sidebar, TitleBar, TopBar)
-│   │   ├── settings/                 # Settings components (General, Accounts, Hotkeys, SettingsDialog)
+│   │   ├── settings/                 # Settings components (General, Accounts, Video, Hotkeys, SettingsDialog)
 │   │   ├── tasks/                    # Task drawer component (TasksDrawer)
 │   │   ├── views/                    # Views/screens (Workshop, Collections, Installed, Author)
 │   │   └── workshop/                 # Workshop components (Card, FilterBar, Pagination)

@@ -15,6 +15,12 @@ export const CONFIG_KEYS = {
    * by the switch on the Installed page.
    */
   AUTO_CLEAN_UNSUBSCRIBED: "general.behavior.auto_clean_unsubscribed",
+  /**
+   * Whether the Installed view lists Wallpaper Engine's bundled sample
+   * projects (projects/defaultprojects). Presentation-only: Steam restores
+   * those files on every update, so this must never drive a file deletion.
+   */
+  SHOW_BUILTIN_WALLPAPERS: "general.behavior.show_builtin_wallpapers",
 } as const;
 
 /**

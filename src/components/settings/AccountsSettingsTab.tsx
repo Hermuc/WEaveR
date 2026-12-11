@@ -31,10 +31,10 @@ const persist = async (path: string, value: unknown) => {
  * when signed in.
  *
  * Sign-in opens the SAME global `LoginModal` (OAuth / QR) that the startup
- * flow uses. An earlier version opened `DownloadLoginModal` here, which
- * only verifies the password via DepotDownloader and then tried to build a
- * browsing session by filling Steam's web form; that dead-ends at Steam
- * Guard and leaves the button spinning. One sign-in path, one truth.
+ * flow uses. An earlier credential-form modal only verified the password via
+ * DepotDownloader and then tried to build a browsing session by filling
+ * Steam's web form; that dead-ends at Steam Guard and leaves the button
+ * spinning. One sign-in path, one truth.
  */
 export default function AccountsSettingsTab({
   onOpenParser,

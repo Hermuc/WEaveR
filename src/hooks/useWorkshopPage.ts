@@ -10,7 +10,7 @@ import type { WorkshopPage } from "@/types/workshop";
 // `vite dev` in a plain browser). Kept in one place so the workshop and
 // collections views cannot drift apart again — they previously carried two
 // near-identical copies that had already diverged (30 vs 18 fake rows).
-export function makeMockPage(kind: "workshop" | "collection", page: number): WorkshopPage {
+function makeMockPage(kind: "workshop" | "collection", page: number): WorkshopPage {
   const perPage = kind === "collection" ? 30 : 18;
   const items = Array.from({ length: perPage }, (_, i) => ({
     pubfileid: `${(kind === "collection" ? 500000 : 100000) + (page - 1) * perPage + i}`,

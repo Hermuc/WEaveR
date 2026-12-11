@@ -14,6 +14,7 @@ import {
 import Select from "@/components/common/Select";
 import { Tooltip } from "@/components/common/Tooltip";
 import InstalledAutoCleanToggle from "@/components/installed/InstalledAutoCleanToggle";
+import InstalledBuiltinToggle from "@/components/installed/InstalledBuiltinToggle";
 import { cn } from "@/lib/utils";
 import { inTauri } from "@/lib/tauri";
 import { useAppStore } from "@/stores/app";
@@ -328,9 +329,12 @@ export default function InstalledToolbar({
             )}
           </AnimatePresence>
 
+          {/* Display preference: bundled samples belong to Steam and are
+              restored on update, so this filters the list only. */}
+          <div className="h-5 w-px shrink-0 bg-border/70" />
+          <InstalledBuiltinToggle />
           {/* Startup maintenance: only ever deletes Workshop folders Steam
               has already unsubscribed from. */}
-          <div className="h-5 w-px shrink-0 bg-border/70" />
           <InstalledAutoCleanToggle />
         </div>
       </div>

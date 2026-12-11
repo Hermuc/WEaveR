@@ -44,7 +44,7 @@ pub fn accounts_list(state: AppStateHandle<'_>) -> Vec<AccountSummary> {
 ///
 /// Persistence ONLY: never signs in here. Every caller either already has a
 /// session (OAuth/QR via `LoginModal`) or only wants the download credential
-/// stored (`DownloadLoginModal`). Driving a web-form login from this command
+/// stored by the legacy credential form. Driving a web-form login from this command
 /// was the cause of two separate bugs: the sign-in/confirm/wipe loop, and
 /// the "spinner forever" hang when Steam Guard blocked the form. See
 /// `login_fill`, which must NOT be called from here.

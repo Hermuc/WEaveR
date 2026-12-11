@@ -28,6 +28,14 @@ pub const KEY_ACCOUNT_AUTO_LOGIN: &str = "account.auto_login";
 /// in src/lib/config-keys.ts.
 pub const KEY_AUTO_CLEAN_UNSUBSCRIBED: &str = "general.behavior.auto_clean_unsubscribed";
 
+/// Config key: whether the Installed view also lists Wallpaper Engine's
+/// bundled sample projects (projects/defaultprojects).
+///
+/// Presentation-only. The directory belongs to Steam depot 431961 and is
+/// restored on every update, so hiding those entries must never delete them.
+/// The frontend counterpart lives in src/lib/config-keys.ts.
+pub const KEY_SHOW_BUILTIN_WALLPAPERS: &str = "general.behavior.show_builtin_wallpapers";
+
 // Shared utility functions
 pub fn deep_merge(mut base: Value, override_val: Value) -> Value {
     match (&mut base, override_val) {

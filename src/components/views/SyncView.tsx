@@ -4,6 +4,11 @@ import { ArrowDownToLine, Pause, Play, RefreshCw, Smartphone, WifiOff } from "lu
 import { useTranslation } from "@/i18n/hooks";
 import { pushToast } from "@/stores/toasts";
 import { useSyncStore } from "@/stores/sync";
+import { useSyncConfig } from "@/hooks/useSyncConfig";
+import SyncSizeFilterFields from "@/components/sync/SyncSizeFilterFields";
+import SyncFaq from "@/components/sync/SyncFaq";
+import { formatChannelSpeeds } from "@/lib/syncFormat";
+import { DEFAULT_SYNC_CONFIG, type SyncConfig } from "@/lib/syncConfig";
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return bytes + " B";
@@ -15,6 +20,7 @@ function formatBytes(bytes: number): string {
 export default function SyncView() {
   const { t } = useTranslation();
   const status = useSyncStore();
+  const syncConfig = useSyncConfig();
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -31,10 +37,31 @@ export default function SyncView() {
     status.progress && status.progress.total > 0
       ? Math.round((status.progress.done / status.progress.total) * 100)
       : 0;
+  // Guard against an older cached status payload without the new field.
+  const channelSpeeds = status.channel_stats ?? [];
 
   const run = async (action: () => Promise<boolean>) => {
     const ok = await action();
     if (!ok) pushToast(t("sync.action_failed"), "error");
+  };
+
+  const saveSettings = async () => {
+    // The sync page is now the only settings surface. Persist the two visible
+    // choices and write every hidden option from the recommended defaults.
+    const minimal: SyncConfig = {
+      ...DEFAULT_SYNC_CONFIG,
+      general: {
+        ...DEFAULT_SYNC_CONFIG.general,
+        sync_on_start: syncConfig.config.general.sync_on_start,
+      },
+      filter: syncConfig.config.filter,
+    };
+    const result = await syncConfig.save(minimal);
+    if (result.ok) {
+      pushToast(t("settings.sync_saved"), "success");
+    } else {
+      pushToast(t("settings.sync_save_failed") + ": " + result.error, "error");
+    }
   };
 
   const statusLabel = !status.running
@@ -75,6 +102,58 @@ export default function SyncView() {
                 {t("sync.device_storage")}: {status.device.storages.join(" / ")}
               </div>
             )}
+            <div className="mt-0.5 text-[11px] text-muted">
+              {channelSpeeds.length > 0
+                ? t("sync.channel_speeds") +
+                  ": " +
+                  formatChannelSpeeds(channelSpeeds)
+                : t("sync.no_speed_samples")}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-white/5 bg-surface-raised/60 p-4">
+        <div className="text-sm font-medium text-foreground">
+          {t("sync.settings_title")}
+        </div>
+        <p className="mt-1 text-[11px] text-muted">
+          {t("settings.sync_size_filter_hint")}
+        </p>
+        <div className="mt-3 flex flex-col gap-3">
+          <SyncSizeFilterFields
+            value={syncConfig.config.filter}
+            onChange={(filter) =>
+              syncConfig.update((current) => ({ ...current, filter }))
+            }
+            disabled={syncConfig.loading || syncConfig.saving}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-[11px] text-muted">
+              <input
+                type="checkbox"
+                checked={syncConfig.config.general.sync_on_start}
+                onChange={(event) =>
+                  syncConfig.update((current) => ({
+                    ...current,
+                    general: {
+                      ...current.general,
+                      sync_on_start: event.target.checked,
+                    },
+                  }))
+                }
+                disabled={syncConfig.loading || syncConfig.saving}
+                className="size-4 accent-primary"
+              />
+              {t("settings.sync_on_start")}
+            </label>
+            <button
+              onClick={() => void saveSettings()}
+              disabled={syncConfig.loading || syncConfig.saving}
+              className="hover-shimmer rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              {t("settings.sync_save")}
+            </button>
           </div>
         </div>
       </section>
@@ -103,7 +182,7 @@ export default function SyncView() {
             [t("sync.failed"), status.stats.failed],
             [t("sync.filtered"), status.stats.filtered],
           ].map(([label, value]) => (
-            <div key={String(label)} className="rounded-lg bg-white/5 px-2 py-2">
+            <div key={String(label)} className="rounded-lg bg-white/5 p-2">
               <div className="text-base font-semibold text-foreground">{value}</div>
               <div className="text-[10px] text-muted">{label}</div>
             </div>
@@ -151,10 +230,12 @@ export default function SyncView() {
 
       <section className="min-h-0 flex-1 rounded-xl border border-white/5 bg-surface-sunken/50 p-4">
         <h2 className="mb-2 text-xs font-semibold text-foreground">{t("sync.logs")}</h2>
-        <pre className="h-full max-h-64 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-muted">
+        <pre className="h-full max-h-64 overflow-auto font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap text-muted">
           {status.logs.length > 0 ? status.logs.slice(-40).join("\n") : t("sync.empty_logs")}
         </pre>
       </section>
+
+      <SyncFaq />
 
       <p className="text-[11px] text-muted">{t("sync.settings_hint")}</p>
     </div>

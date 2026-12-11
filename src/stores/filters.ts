@@ -100,7 +100,15 @@ export const useFiltersStore = create<FiltersState>((set, get) => ({
       },
     })),
   resetFilters: () => set({ filters: DEFAULT_FILTERS }),
-  setPage: (page) => set((state) => ({ filters: { ...state.filters, page } })),
+  // Keep the previous state object when the page did not change: a fresh
+  // filters object on every call would notify every subscriber (and can turn
+  // an effect that restores a page into an endless render loop).
+  setPage: (page) =>
+    set((state) =>
+      state.filters.page === page
+        ? state
+        : { filters: { ...state.filters, page } },
+    ),
   setViewPage: (view, page, key) =>
     set((state) => {
       const newViewPages = { ...state.viewPages };

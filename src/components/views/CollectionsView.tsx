@@ -69,8 +69,12 @@ export default function CollectionsView() {
     const savedPage = requestedCollectionId
       ? getViewPage("collection", requestedCollectionId)
       : getViewPage("collections");
+    // Never put `t` here: it is not used by this effect, and a non-memoised
+    // translation function would retrigger it on every render while setPage
+    // publishes a fresh filters object — an infinite render loop that froze
+    // the whole Collections view.
     setPage(savedPage);
-  }, [requestedCollectionId, getViewPage, setPage, t]);
+  }, [requestedCollectionId, getViewPage, setPage]);
 
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
