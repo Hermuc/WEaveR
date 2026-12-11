@@ -14,7 +14,7 @@ export interface SyncProgress {
   total: number;
 }
 
-/** Historical per-channel throughput recorded by we-sync's auto selection. */
+// Sync status types; the built-in engine reports the current ADB speed.
 
 
 export interface SyncStats {

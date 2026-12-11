@@ -9,7 +9,7 @@ const FAQ_ITEMS: { question: TranslationKey; answer: TranslationKey }[] = [
   { question: "sync.faq_switch_q", answer: "sync.faq_switch_a" },
 ];
 
-/** Collapsible FAQ distilled from we-sync's user guide. */
+/** Collapsible FAQ for the built-in ADB sync engine. */
 export default function SyncFaq() {
   const { t } = useTranslation();
 

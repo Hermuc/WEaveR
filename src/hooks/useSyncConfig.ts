@@ -13,7 +13,7 @@ interface SaveResult {
 }
 
 /**
- * Loads the full we-sync config, exposes an immutable updater and persists it
+ * Loads the full sync config, exposes an immutable updater and persists it
  * through sync_config_set. The backend forwards the parsed AppConfig to the
  * running engine, so a save applies immediately without restarting sync.
  */
