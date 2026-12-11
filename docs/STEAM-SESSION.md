@@ -17,7 +17,7 @@
 | 4 | `steam_restore_session` 把网络失败当作"Steam 拒绝会话" | 旧版用 `current_account()`（None 混淆失败与登出） |
 | 5 | 表单登录路径不保存 OAuth session | `auto_login` 成功后只 `sync_cookies` |
 | 6 | 账号文件 80 字节，仅用户名/密码，无 session | 用项目同款 PBKDF2+AES-GCM 解密实测 |
-| 7 | 日志 `[startup] steam session restored: false` 113 次 / true 16 次（true 仅代表 cookie 注入成功） | `%LOCALAPPDATA%\WEave\.log` |
+| 7 | 日志 `[startup] steam session restored: false` 113 次 / true 16 次（true 仅代表 cookie 注入成功） | `%LOCALAPPDATA%\WEFT\.log` |
 
 ## 三、设计
 
@@ -98,7 +98,7 @@ steam_restore_session(account)
 「边下边看」走 `steamroom` 的 CM 登录读取 depot manifest。旧的 `video_stream::login` 只尝试：
 
 1. Steam 客户端本地 token（`local.vdf` / DPAPI）
-2. WEave 自己的 `steam_token_*.txt` 缓存
+2. WEFT 自己的 `steam_token_*.txt` 缓存
 3. 账号密码
 
 它**跳过了主应用已经保存的会话 refresh token**，所以 Steam Guard 账号在本地 token 失效时会直接落到密码登录并报：

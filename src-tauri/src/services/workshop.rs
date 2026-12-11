@@ -161,7 +161,7 @@ impl WorkshopClient {
             .brotli(true)
             .timeout(WORKSHOP_REQUEST_TIMEOUT)
             .user_agent(format!(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 WEave/{}",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 WEFT/{}",
                 APP_VERSION
             ))
             .build()

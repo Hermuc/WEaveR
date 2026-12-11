@@ -228,7 +228,7 @@ impl SteamWebview {
     }
 }
 
-/// Cookie names WEave writes for a Steam session. Used both when syncing into
+/// Cookie names WEFT writes for a Steam session. Used both when syncing into
 /// the reqwest jar and when expiring them on sign-out, so the two can never
 /// drift apart.
 const STEAM_COOKIE_NAMES: [&str; 2] = ["steamLoginSecure", "sessionid"];

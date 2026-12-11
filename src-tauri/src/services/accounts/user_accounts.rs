@@ -21,9 +21,10 @@ use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
+use crate::core::legacy::LEGACY_SALT;
 use crate::errors::AppError;
 
-const SALT: &[u8] = b"WEave_Salt_2026_v1";
+const SALT: &[u8] = b"WEFT_Salt_2026_v1";
 const ITERATIONS: u32 = 100_000;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -103,12 +104,21 @@ pub struct UserAccountsStore {
 impl UserAccountsStore {
     pub fn open(app_data_dir: &std::path::Path) -> Self {
         let file_path = app_data_dir.join("user_accounts.enc");
-        let cipher = build_cipher();
-        let accounts = Mutex::new(load_accounts(&file_path, &cipher));
+        let cipher = build_cipher(SALT);
+        let legacy_cipher = build_cipher(LEGACY_SALT);
+        let (accounts, migrated) =
+            load_accounts(&file_path, &cipher, &legacy_cipher);
+        if migrated {
+            // Re-encrypt with the current salt once; a failure leaves the old
+            // blob in place so the next launch can try again.
+            if let Err(error) = save_accounts(&file_path, &cipher, &accounts) {
+                log::warn!("[legacy] could not re-encrypt user accounts: {error}");
+            }
+        }
         Self {
             file_path,
             cipher,
-            accounts,
+            accounts: Mutex::new(accounts),
         }
     }
 
@@ -224,27 +234,39 @@ fn hostname_string() -> String {
     "localhost".into()
 }
 
-fn build_cipher() -> Aes256Gcm {
+fn build_cipher(salt: &[u8]) -> Aes256Gcm {
     let seed = machine_seed();
     let mut key = [0u8; 32];
-    pbkdf2_hmac::<Sha256>(&seed, SALT, ITERATIONS, &mut key);
+    pbkdf2_hmac::<Sha256>(&seed, salt, ITERATIONS, &mut key);
     Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key))
 }
 
-fn load_accounts(path: &std::path::Path, cipher: &Aes256Gcm) -> Vec<StoredUserAccount> {
+/// Decrypt with the current salt, falling back to the legacy salt and
+/// reporting whether the result must be re-encrypted.
+fn load_accounts(
+    path: &std::path::Path,
+    cipher: &Aes256Gcm,
+    legacy_cipher: &Aes256Gcm,
+) -> (Vec<StoredUserAccount>, bool) {
     let Ok(bytes) = std::fs::read(path) else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
     if bytes.len() < 12 {
-        return Vec::new();
+        return (Vec::new(), false);
     }
     let (nonce_bytes, ct) = bytes.split_at(12);
     let nonce = Nonce::from_slice(nonce_bytes);
-    let plaintext = match cipher.decrypt(nonce, ct) {
-        Ok(p) => p,
-        Err(_) => return Vec::new(),
+    let (plaintext, migrated) = match cipher.decrypt(nonce, ct) {
+        Ok(p) => (p, false),
+        Err(_) => match legacy_cipher.decrypt(nonce, ct) {
+            Ok(p) => (p, true),
+            Err(_) => return (Vec::new(), false),
+        },
     };
-    serde_json::from_slice(&plaintext).unwrap_or_default()
+    (
+        serde_json::from_slice(&plaintext).unwrap_or_default(),
+        migrated,
+    )
 }
 
 fn save_accounts(
@@ -273,6 +295,27 @@ fn save_accounts(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_salt_is_migrated_to_the_current_salt() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("user_accounts.enc");
+        let legacy = build_cipher(LEGACY_SALT);
+        let accounts = vec![StoredUserAccount {
+            username: "alice".into(),
+            password: "secret".into(),
+            session: None,
+        }];
+        save_accounts(&path, &legacy, &accounts).unwrap();
+
+        let store = UserAccountsStore::open(dir.path());
+        assert_eq!(store.list().len(), 1);
+
+        let bytes = std::fs::read(&path).unwrap();
+        let (nonce, ct) = bytes.split_at(12);
+        let current = build_cipher(SALT);
+        assert!(current.decrypt(Nonce::from_slice(nonce), ct).is_ok());
+    }
 
     #[test]
     fn steam_login_secure_joins_with_the_encoded_pipe() {

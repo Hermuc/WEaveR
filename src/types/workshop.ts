@@ -95,7 +95,7 @@ export interface InstalledWallpaper {
   size_bytes: number;
   installed_ts: number;
   /**
-   * myprojects     — downloaded by WEave itself
+   * myprojects     — downloaded by WEFT itself
    * defaultprojects — one of Wallpaper Engine's bundled samples
    * workshop       — a Steam Workshop subscription (Steam owns the folder)
    */

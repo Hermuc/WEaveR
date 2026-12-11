@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="src/assets/icon.svg" alt="WEaveR Logo" width="120" height="120">
+  <img src="src/assets/icon.svg" alt="WEFT Logo" width="120" height="120">
   
-  # WEaveR
+  # WEFT
   
   **用于管理 Wallpaper Engine 的 Steam 创意工坊壁纸的现代桌面应用**
   
@@ -22,7 +22,7 @@
 
 ## 📖 简介
 
-WEaveR 是一款基于 Tauri 2 与 React 构建的强大 Wallpaper Engine 创意工坊管理器。无需打开 Steam 或浏览器，即可发现、下载并管理创意工坊里的海量壁纸。
+WEFT 是一款基于 Tauri 2 与 React 构建的强大 Wallpaper Engine 创意工坊管理器。无需打开 Steam 或浏览器，即可发现、下载并管理创意工坊里的海量壁纸。
 
 https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 
@@ -102,12 +102,12 @@ https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 - **Wallpaper Engine**（已安装）
 - **.NET 运行时 8/9/10**（缺失时自动下载）
 
-安装时，请从 [**GitHub Releases**](https://github.com/Hermuc/WEaveR/releases) 下载最新版本：
+安装时，请从 [**GitHub Releases**](https://github.com/Hermuc/WEFT/releases) 下载最新版本：
 - **安装包（`.exe .msi`）：** 运行安装程序并按提示操作。
-- **便携版（`.zip`）：** 将压缩包解压到磁盘上任意方便的位置，运行 `WEaveR.exe`。
+- **便携版（`.zip`）：** 将压缩包解压到磁盘上任意方便的位置，运行 `WEFT.exe`。
 
 > [!NOTE]
-> 首次登录时，若系统中未检测到 .NET 运行时/SDK 8/9/10，WEaveR 会自动下载附加工具以及便携版 .NET 运行时 9.0.17。
+> 首次登录时，若系统中未检测到 .NET 运行时/SDK 8/9/10，WEFT 会自动下载附加工具以及便携版 .NET 运行时 9.0.17。
 
 ---
 
@@ -126,8 +126,8 @@ https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 
 ```bash
 # 克隆仓库
-git clone https://github.com/Hermuc/WEaveR.git
-cd WEaveR
+git clone https://github.com/Hermuc/WEFT.git
+cd WEFT
 
 # 安装依赖
 npm install
@@ -201,7 +201,7 @@ npm run bump
 <summary><b>展开结构</b></summary>
 
 ```
-WEaveR/
+WEFT/
 ├── src/                              # React 前端
 │   ├── assets/                       # 静态资源（Logo、图标）
 │   ├── components/                   # React 组件
@@ -264,7 +264,7 @@ WEaveR/
 ## 📝 配置
 
 配置文件与插件存放于：
-**`%LOCALAPPDATA%\WEave\`**
+**`%LOCALAPPDATA%\WEFT\`**
 
 | 文件 / 目录 | 说明 |
 |------|-------------|
@@ -306,6 +306,6 @@ WEaveR/
 
 ## 💬 支持
 
-如有问题、疑问或功能建议，请在 [**GitHub**](https://github.com/Hermuc/WEaveR/issues) 上提交 issue。
+如有问题、疑问或功能建议，请在 [**GitHub**](https://github.com/Hermuc/WEFT/issues) 上提交 issue。
 
 ---

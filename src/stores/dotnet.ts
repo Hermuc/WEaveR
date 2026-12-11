@@ -40,7 +40,7 @@ interface SetupStore {
   hide: () => void;
 }
 
-const DOTNET_READY_KEY = "weave.dotnet.ready";
+const DOTNET_READY_KEY = "weft.dotnet.ready";
 
 function computeProgress(queue: SetupEntry[]): number {
   if (queue.length === 0) return 0;

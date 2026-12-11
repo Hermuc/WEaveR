@@ -17,7 +17,7 @@ function resolveInitialLanguage(
   preferences: readonly string[],
 ): string {
   try {
-    const raw = storage.getItem("weave.ui");
+    const raw = storage.getItem("weft.ui");
     if (raw) {
       const parsed = JSON.parse(raw) as { state?: { language?: unknown } };
       const persisted = normalizeLanguage(
@@ -48,7 +48,7 @@ describe("initial language resolution", () => {
 
   it("uses the persisted language so the first paint is already correct", () => {
     // zustand's persist middleware stores `{ state: {...}, version: 0 }`.
-    store["weave.ui"] = JSON.stringify({
+    store["weft.ui"] = JSON.stringify({
       state: { language: "zh" },
       version: 0,
     });
@@ -62,12 +62,12 @@ describe("initial language resolution", () => {
 
   it("ignores an unsupported persisted value and re-detects", () => {
     // A locale that is no longer supported must not stick around.
-    store["weave.ui"] = JSON.stringify({ state: { language: "ja" } });
+    store["weft.ui"] = JSON.stringify({ state: { language: "ja" } });
     expect(resolveInitialLanguage(storage(), ["zh-CN"])).toBe("zh");
   });
 
   it("survives corrupt persisted JSON", () => {
-    store["weave.ui"] = "{not json";
+    store["weft.ui"] = "{not json";
     expect(resolveInitialLanguage(storage(), ["zh-CN"])).toBe("zh");
   });
 

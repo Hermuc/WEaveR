@@ -1,5 +1,5 @@
 /**
- * Centralized error handling for WEave frontend
+ * Centralized error handling for WEFT frontend
  *
  * Provides typed error classes and utilities for error handling
  */
@@ -9,15 +9,15 @@ import { createLogger } from './logger';
 const errorLogger = createLogger('error-handler');
 
 /**
- * Base error class for WEave application errors
+ * Base error class for WEFT application errors
  */
-export class WEaveError extends Error {
+export class WeftError extends Error {
   public readonly context?: string;
   public readonly originalError?: unknown;
 
   constructor(message: string, context?: string, originalError?: unknown) {
     super(message);
-    this.name = 'WEaveError';
+    this.name = 'WeftError';
     this.context = context;
     this.originalError = originalError;
 
@@ -52,7 +52,7 @@ export class WEaveError extends Error {
 /**
  * Network-related errors
  */
-export class NetworkError extends WEaveError {
+export class NetworkError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'Network', originalError);
     this.name = 'NetworkError';
@@ -62,7 +62,7 @@ export class NetworkError extends WEaveError {
 /**
  * File system errors
  */
-export class FileSystemError extends WEaveError {
+export class FileSystemError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'FileSystem', originalError);
     this.name = 'FileSystemError';
@@ -72,7 +72,7 @@ export class FileSystemError extends WEaveError {
 /**
  * Configuration errors
  */
-export class ConfigError extends WEaveError {
+export class ConfigError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'Config', originalError);
     this.name = 'ConfigError';
@@ -82,7 +82,7 @@ export class ConfigError extends WEaveError {
 /**
  * Workshop-related errors
  */
-export class WorkshopError extends WEaveError {
+export class WorkshopError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'Workshop', originalError);
     this.name = 'WorkshopError';
@@ -92,7 +92,7 @@ export class WorkshopError extends WEaveError {
 /**
  * Wallpaper Engine errors
  */
-class WallpaperEngineError extends WEaveError {
+class WallpaperEngineError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'WallpaperEngine', originalError);
     this.name = 'WallpaperEngineError';
@@ -102,7 +102,7 @@ class WallpaperEngineError extends WEaveError {
 /**
  * Download errors
  */
-class DownloadError extends WEaveError {
+class DownloadError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'Download', originalError);
     this.name = 'DownloadError';
@@ -112,7 +112,7 @@ class DownloadError extends WEaveError {
 /**
  * Authentication errors
  */
-class AuthenticationError extends WEaveError {
+class AuthenticationError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'Authentication', originalError);
     this.name = 'AuthenticationError';
@@ -122,7 +122,7 @@ class AuthenticationError extends WEaveError {
 /**
  * Validation errors
  */
-export class ValidationError extends WEaveError {
+export class ValidationError extends WeftError {
   constructor(message: string, originalError?: unknown) {
     super(message, 'Validation', originalError);
     this.name = 'ValidationError';
@@ -132,7 +132,7 @@ export class ValidationError extends WEaveError {
 /**
  * Result type for operations that can fail
  */
-export type Result<T, E = WEaveError> =
+export type Result<T, E = WeftError> =
   | { ok: true; value: T }
   | { ok: false; error: E };
 
@@ -146,7 +146,7 @@ export function Ok<T>(value: T): Result<T, never> {
 /**
  * Create a failed result
  */
-export function Err<E = WEaveError>(error: E): Result<never, E> {
+export function Err<E = WeftError>(error: E): Result<never, E> {
   return { ok: false, error };
 }
 
@@ -155,7 +155,7 @@ export function Err<E = WEaveError>(error: E): Result<never, E> {
  */
 export async function wrapAsync<T>(
   promise: Promise<T>,
-  errorFactory?: (error: unknown) => WEaveError
+  errorFactory?: (error: unknown) => WeftError
 ): Promise<Result<T>> {
   try {
     const value = await promise;
@@ -163,7 +163,7 @@ export async function wrapAsync<T>(
   } catch (error) {
     const wrappedError = errorFactory
       ? errorFactory(error)
-      : new WEaveError('Operation failed', undefined, error);
+      : new WeftError('Operation failed', undefined, error);
     wrappedError.log();
     return Err(wrappedError);
   }
@@ -174,7 +174,7 @@ export async function wrapAsync<T>(
  */
 export function wrap<T>(
   fn: () => T,
-  errorFactory?: (error: unknown) => WEaveError
+  errorFactory?: (error: unknown) => WeftError
 ): Result<T> {
   try {
     const value = fn();
@@ -182,7 +182,7 @@ export function wrap<T>(
   } catch (error) {
     const wrappedError = errorFactory
       ? errorFactory(error)
-      : new WEaveError('Operation failed', undefined, error);
+      : new WeftError('Operation failed', undefined, error);
     wrappedError.log();
     return Err(wrappedError);
   }
@@ -193,19 +193,19 @@ export function wrap<T>(
  */
 export async function handleErrors<T>(
   promise: Promise<T>,
-  onError?: (error: WEaveError) => void
+  onError?: (error: WeftError) => void
 ): Promise<T | undefined> {
   try {
     return await promise;
   } catch (error) {
-    const weaveError = error instanceof WEaveError
+    const weftError = error instanceof WeftError
       ? error
-      : new WEaveError('Unexpected error', undefined, error);
+      : new WeftError('Unexpected error', undefined, error);
 
-    weaveError.log();
+    weftError.log();
 
     if (onError) {
-      onError(weaveError);
+      onError(weftError);
     }
 
     return undefined;
@@ -215,7 +215,7 @@ export async function handleErrors<T>(
 /**
  * Parse error from Tauri command result
  */
-export function parseCommandError(error: unknown): WEaveError {
+export function parseCommandError(error: unknown): WeftError {
   if (typeof error === 'string') {
     // Parse Rust error string
     if (error.includes('Network error:')) {
@@ -240,14 +240,14 @@ export function parseCommandError(error: unknown): WEaveError {
       return new AuthenticationError(error.replace('Authentication error:', '').trim());
     }
 
-    return new WEaveError(error);
+    return new WeftError(error);
   }
 
   if (error instanceof Error) {
-    return new WEaveError(error.message, undefined, error);
+    return new WeftError(error.message, undefined, error);
   }
 
-  return new WEaveError('Unknown error', undefined, error);
+  return new WeftError('Unknown error', undefined, error);
 }
 
 /**
@@ -265,7 +265,7 @@ export function assert(condition: boolean, message: string): asserts condition {
  * Get user-friendly error message
  */
 export function getUserMessage(error: unknown): string {
-  if (error instanceof WEaveError) {
+  if (error instanceof WeftError) {
     return error.message;
   }
 

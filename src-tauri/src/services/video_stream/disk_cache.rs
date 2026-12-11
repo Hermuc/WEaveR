@@ -7,7 +7,7 @@
 //! everything already seen, and seeking back is free.
 //!
 //! Layout:
-//!   `%LOCALAPPDATA%\\WEave\\video-cache\\<item_id>\\<manifest_id>\\<chunk_id>.bin`
+//!   `%LOCALAPPDATA%\\WEFT\\video-cache\\<item_id>\\<manifest_id>\\<chunk_id>.bin`
 //!
 //! Chunks are the *decrypted and decompressed* bytes (what the range server
 //! serves), so a hit needs no depot key and no network. Writes are atomic
@@ -22,15 +22,17 @@ use std::path::PathBuf;
 /// oldest files first.
 pub const MAX_CACHE_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 
-/// Root directory. `WEAVE_VIDEO_CACHE_DIR` exists so tests (and advanced
+/// Root directory. `WEFT_VIDEO_CACHE_DIR` exists so tests (and advanced
 /// users) can relocate the cache without touching the app data directory.
 pub fn cache_root() -> PathBuf {
-    if let Some(dir) = std::env::var_os("WEAVE_VIDEO_CACHE_DIR") {
+    if let Some(dir) = std::env::var_os("WEFT_VIDEO_CACHE_DIR")
+        .or_else(|| std::env::var_os(crate::core::legacy::LEGACY_VIDEO_CACHE_ENV))
+    {
         return PathBuf::from(dir);
     }
     dirs::data_local_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("WEave")
+        .join("WEFT")
         .join("video-cache")
 }
 
@@ -95,7 +97,7 @@ pub fn stats() -> CacheStats {
 /// Delete every cached `.bin` file (keeps the directory structure).
 ///
 /// Only touches files with the cache's own `.bin` extension: even if the
-/// cache directory is relocated via `WEAVE_VIDEO_CACHE_DIR`, this can never
+/// cache directory is relocated via `WEFT_VIDEO_CACHE_DIR`, this can never
 /// walk into unrelated files.
 pub fn clear() -> std::io::Result<()> {
     let root = cache_root();
@@ -177,8 +179,8 @@ mod tests {
     fn store_and_load_round_trip() {
         // Isolated directory so a developer's real cache is never touched.
         let dir =
-            std::env::temp_dir().join(format!("weave-disk-cache-test-{}", std::process::id()));
-        std::env::set_var("WEAVE_VIDEO_CACHE_DIR", &dir);
+            std::env::temp_dir().join(format!("weft-disk-cache-test-{}", std::process::id()));
+        std::env::set_var("WEFT_VIDEO_CACHE_DIR", &dir);
         let bytes = b"chunk-bytes";
         store(7, 8, "0011", bytes).expect("store");
         assert_eq!(load(7, 8, "0011").as_deref(), Some(&bytes[..]));

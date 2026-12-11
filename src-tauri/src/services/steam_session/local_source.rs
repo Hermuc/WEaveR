@@ -25,6 +25,6 @@ mod tests {
     #[test]
     fn missing_account_returns_none_without_panicking() {
         // A name no Steam install will have cached; must not panic or block.
-        assert!(extract_refresh_token("__weave_no_such_account__").is_none());
+        assert!(extract_refresh_token("__weft_no_such_account__").is_none());
     }
 }

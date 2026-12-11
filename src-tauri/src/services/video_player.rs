@@ -3,7 +3,7 @@
 //! The streaming feature deliberately does not embed a player: video wallpapers
 //! are handed to a real media player over a local HTTP range URL. This module
 //! finds a player that supports range-based streaming (mpv preferred, VLC as a
-//! fallback) and launches it detached from WEave.
+//! fallback) and launches it detached from WEFT.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -116,7 +116,7 @@ pub fn detect() -> Option<Player> {
     None
 }
 
-/// Launch the player against `url`, detached from WEave.
+/// Launch the player against `url`, detached from WEFT.
 ///
 /// Returns the child so the caller can wait for the player to exit and then
 /// tear the range server down. The previous version discarded it, so closing

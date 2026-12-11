@@ -17,7 +17,7 @@ impl WallpaperEngineClient {
     /// Every wallpaper Wallpaper Engine can actually play. That means three
     /// separate directories:
     ///
-    ///   1. projects/myprojects   — what WEave downloads itself
+    ///   1. projects/myprojects   — what WEFT downloads itself
     ///   2. projects/defaultprojects — the sample projects WE ships with
     ///   3. steamapps/workshop/content/431960 — Steam Workshop subscriptions
     ///
@@ -106,7 +106,7 @@ impl WallpaperEngineClient {
                 if pubfileid.is_empty() {
                     continue;
                 }
-                // A project WEave downloaded can also be subscribed in Steam;
+                // A project WEFT downloaded can also be subscribed in Steam;
                 // keep the first hit so myprojects wins over workshop.
                 if !seen.insert(pubfileid.clone()) {
                     continue;

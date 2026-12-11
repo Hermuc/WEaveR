@@ -40,7 +40,7 @@ pub struct InstalledWallpaper {
     pub is_residual: bool,
 }
 
-/// A project WEave downloaded itself into projects/myprojects.
+/// A project WEFT downloaded itself into projects/myprojects.
 pub const SOURCE_MY_PROJECTS: &str = "myprojects";
 /// One of Wallpaper Engine's bundled sample projects.
 pub const SOURCE_DEFAULT_PROJECTS: &str = "defaultprojects";
@@ -64,6 +64,12 @@ pub struct WallpaperEngineClient {
     /// walk and publish only if it is unchanged, which stops a stale scan
     /// from resurrecting entries the startup sweep just removed.
     installed_epoch: std::sync::atomic::AtomicU64,
+}
+
+/// Expose the workshop roots to the sync scanner without leaking the private
+/// steam_dirs module.
+pub(crate) fn workshop_content_dirs() -> Vec<PathBuf> {
+    steam_dirs::workshop_content_dirs()
 }
 
 pub(super) fn parse_project(folder: &Path, pubfileid: &str) -> InstalledWallpaper {

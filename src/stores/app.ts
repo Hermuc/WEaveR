@@ -95,7 +95,7 @@ export const useAppStore = create<AppState>()(
       setPaginationWidth: (paginationWidth) => set({ paginationWidth }),
     }),
     {
-      name: "weave.ui",
+      name: "weft.ui",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         sidebarCollapsed: state.sidebarCollapsed,

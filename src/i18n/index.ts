@@ -33,7 +33,7 @@ export { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES };
  */
 function initialLanguage(): SupportedLanguage {
   try {
-    const raw = localStorage.getItem("weave.ui");
+    const raw = localStorage.getItem("weft.ui");
     if (raw) {
       const parsed = JSON.parse(raw) as { state?: { language?: unknown } };
       const persisted = normalizeLanguage(

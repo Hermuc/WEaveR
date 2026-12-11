@@ -2,9 +2,9 @@
 //!
 //! Plugins are now stored in the shared app data directory under `plugins/`.
 //! The app data directory is typically:
-//! - Windows: %LOCALAPPDATA%\WEave
-//! - macOS:   ~/Library/Application Support/WEave
-//! - Linux:   $XDG_DATA_HOME/WEave or ~/.local/share/WEave
+//! - Windows: %LOCALAPPDATA%\WEFT
+//! - macOS:   ~/Library/Application Support/WEFT
+//! - Linux:   $XDG_DATA_HOME/WEFT or ~/.local/share/WEFT
 
 use std::path::PathBuf;
 

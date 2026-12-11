@@ -2,7 +2,7 @@ import { useTranslation } from "@/i18n/hooks";
 import type { TranslationKey } from "@/i18n/types";
 
 const FAQ_ITEMS: { question: TranslationKey; answer: TranslationKey }[] = [
-  { question: "sync.faq_mtp_q", answer: "sync.faq_mtp_a" },
+  { question: "sync.faq_adb_q", answer: "sync.faq_adb_a" },
   { question: "sync.faq_hidden_q", answer: "sync.faq_hidden_a" },
   { question: "sync.faq_slow_q", answer: "sync.faq_slow_a" },
   { question: "sync.faq_new_q", answer: "sync.faq_new_a" },

@@ -57,7 +57,7 @@ export function applyThemeClass(theme: ThemeCode) {
   root.dataset.theme = theme;
 
   try {
-    localStorage.setItem("weave.theme", theme);
+    localStorage.setItem("weft.theme", theme);
   } catch {
     /* noop */
   }

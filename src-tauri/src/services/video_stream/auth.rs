@@ -55,12 +55,12 @@ pub fn forget_session() {
 /// Establish a logged-in Steam session for the streaming pipeline.
 ///
 /// Tried in order, most convenient first:
-///   0. The refresh token of WEave's own saved session (the one the main
+///   0. The refresh token of WEFT's own saved session (the one the main
 ///      Steam login persisted after OAuth/QR). This is the newest token we
 ///      have and it needs neither a password nor Steam Guard — the previous
 ///      implementation skipped it and fell through to the password flow.
 ///   1. Local Steam client token (DPAPI) — no password, no Steam Guard.
-///   2. A refresh token WEave cached from an earlier sign-in.
+///   2. A refresh token WEFT cached from an earlier sign-in.
 ///   3. Username + password — only for accounts without Steam Guard.
 pub async fn login(
     username: &str,
@@ -69,7 +69,7 @@ pub async fn login(
 ) -> anyhow::Result<SteamClient<LoggedIn>> {
     if let Some(refresh_token) = session_refresh_token {
         match LoginBuilder::new()
-            .device_name("WEaveR")
+            .device_name("WEFT")
             .with_refresh_token(username, refresh_token)
             .login()
             .await
@@ -83,7 +83,7 @@ pub async fn login(
     }
     if let Some(tok) = steamroom_client::steam_creds::extract_token(username) {
         match LoginBuilder::new()
-            .device_name("WEaveR")
+            .device_name("WEFT")
             .with_refresh_token(&tok.account_name, &tok.refresh_token)
             .login()
             .await
@@ -97,7 +97,7 @@ pub async fn login(
     }
     if let Some(tok) = load_cached_token(username) {
         match LoginBuilder::new()
-            .device_name("WEaveR")
+            .device_name("WEFT")
             .with_refresh_token(username, &tok)
             .login()
             .await
@@ -110,7 +110,7 @@ pub async fn login(
         }
     }
     let flow = LoginBuilder::new()
-        .device_name("WEaveR")
+        .device_name("WEFT")
         .with_credentials(username, password)
         .begin()
         .await

@@ -17,7 +17,7 @@
 
 **共同模式**：把"下载源"包装成一个**本地 HTTP 文件服务器**（支持 `Range`/`206`/`Content-Range`），播放器（mpv/VLC/浏览器）只认 URL，不关心数据来自 torrent、depot 还是磁盘。播放时按播放器请求的窗口按需拉取，配合预取/缓存避免卡顿。
 
-## 二、WEaveR 现状
+## 二、WEFT 现状
 
 已经具备的核心（2026-11-18 前）：
 
@@ -103,7 +103,7 @@ pub fn store(item_id, manifest_id, chunk_id, bytes: &[u8]) -> io::Result<()>; //
 pub fn prune(max_bytes: u64); // 按 mtime 淘汰，启动/阈值触发
 ```
 
-- 目录：`%LOCALAPPDATA%\WEave\video-cache\<item_id>\<manifest_id>\<chunk_id>.bin`
+- 目录：`%LOCALAPPDATA%\WEFT\video-cache\<item_id>\<manifest_id>\<chunk_id>.bin`
 - `ResolvedVideo::chunk_at`：先查磁盘 → 命中返回；否则网络 → 写盘 → 内存缓存。
 - 上限：默认 4 GiB（常量），超过按最旧 mtime 淘汰；`video_stream_stop` 不删除缓存。
 - 校验：`process_chunk` 已做 checksum；磁盘命中可信任（文件由本进程原子写）。
@@ -129,7 +129,7 @@ pub fn prune(max_bytes: u64); // 按 mtime 淘汰，启动/阈值触发
 | `video_stream_start` 等待 prewarm、不重复 resolve | ✅ | `PREWARM_WAIT_MAX=120s` 轮询 |
 | 播放器退出后停止 range server | ✅ | `spawn_blocking(child.wait)` → 按 port `stop()` |
 | mpv/VLC 缓存参数 | ✅ | mpv 256 MiB/64 MiB；VLC 3s |
-| 磁盘 chunk 缓存 | ✅ | 实测 `%LOCALAPPDATA%\WEave\video-cache\3838500850\...` 7×1 MiB |
+| 磁盘 chunk 缓存 | ✅ | 实测 `%LOCALAPPDATA%\WEFT\video-cache\3838500850\...` 7×1 MiB |
 | 测试 | ✅ | Rust 136；clippy `-D warnings` 0 |
 
 ## 八、P0 / P1 实施（2026-11-18）
@@ -142,9 +142,9 @@ pub fn prune(max_bytes: u64); // 按 mtime 淘汰，启动/阈值触发
 | `SteamAutoCracks/WallpaperEngineWorkshopDownloader` | 全量下载，无流式 |
 | `mpv-ipc` / `mpvipc` crate | 可控制已运行的 mpv（播放状态/IPC），本轮不需要 |
 | `get-air/tauri-video-plugin` | 内置 GStreamer/libmpv 的 Tauri 播放器；属「内置播放器」方向，体积/平台成本高，不采用 |
-| qBittorrent / TorrServer / Jellyfin | HTTP byte-serving 模式，WEaveR 已采用 |
+| qBittorrent / TorrServer / Jellyfin | HTTP byte-serving 模式，WEFT 已采用 |
 
-**结论：没有可直接复用的成品「WEaveR 边下边放」实现；本轮不引入新依赖。**
+**结论：没有可直接复用的成品「WEFT 边下边放」实现；本轮不引入新依赖。**
 
 ### P0（正确性 / 省流）
 

@@ -7,8 +7,7 @@ import { useSyncStore } from "@/stores/sync";
 import { useSyncConfig } from "@/hooks/useSyncConfig";
 import SyncSizeFilterFields from "@/components/sync/SyncSizeFilterFields";
 import SyncFaq from "@/components/sync/SyncFaq";
-import { formatChannelSpeeds } from "@/lib/syncFormat";
-import { DEFAULT_SYNC_CONFIG, type SyncConfig } from "@/lib/syncConfig";
+import { formatMbps } from "@/lib/syncFormat";
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return bytes + " B";
@@ -37,26 +36,13 @@ export default function SyncView() {
     status.progress && status.progress.total > 0
       ? Math.round((status.progress.done / status.progress.total) * 100)
       : 0;
-  // Guard against an older cached status payload without the new field.
-  const channelSpeeds = status.channel_stats ?? [];
-
   const run = async (action: () => Promise<boolean>) => {
     const ok = await action();
     if (!ok) pushToast(t("sync.action_failed"), "error");
   };
 
   const saveSettings = async () => {
-    // The sync page is now the only settings surface. Persist the two visible
-    // choices and write every hidden option from the recommended defaults.
-    const minimal: SyncConfig = {
-      ...DEFAULT_SYNC_CONFIG,
-      general: {
-        ...DEFAULT_SYNC_CONFIG.general,
-        sync_on_start: syncConfig.config.general.sync_on_start,
-      },
-      filter: syncConfig.config.filter,
-    };
-    const result = await syncConfig.save(minimal);
+    const result = await syncConfig.save();
     if (result.ok) {
       pushToast(t("settings.sync_saved"), "success");
     } else {
@@ -97,16 +83,9 @@ export default function SyncView() {
                 ? t("sync.connected") + " [" + status.device.channel + "] " + status.device.name
                 : t("sync.no_device")}
             </div>
-            {status.device && status.device.storages.length > 0 && (
-              <div className="mt-0.5 text-[11px] text-muted">
-                {t("sync.device_storage")}: {status.device.storages.join(" / ")}
-              </div>
-            )}
             <div className="mt-0.5 text-[11px] text-muted">
-              {channelSpeeds.length > 0
-                ? t("sync.channel_speeds") +
-                  ": " +
-                  formatChannelSpeeds(channelSpeeds)
+              {status.speed_mbps > 0
+                ? t("sync.adb_speed") + ": " + formatMbps(status.speed_mbps)
                 : t("sync.no_speed_samples")}
             </div>
           </div>
@@ -122,9 +101,16 @@ export default function SyncView() {
         </p>
         <div className="mt-3 flex flex-col gap-3">
           <SyncSizeFilterFields
-            value={syncConfig.config.filter}
+            value={{
+              min_mb: syncConfig.config.min_mb,
+              max_mb: syncConfig.config.max_mb,
+            }}
             onChange={(filter) =>
-              syncConfig.update((current) => ({ ...current, filter }))
+              syncConfig.update((current) => ({
+                ...current,
+                min_mb: filter.min_mb,
+                max_mb: filter.max_mb,
+              }))
             }
             disabled={syncConfig.loading || syncConfig.saving}
           />
@@ -132,14 +118,11 @@ export default function SyncView() {
             <label className="flex items-center gap-2 text-[11px] text-muted">
               <input
                 type="checkbox"
-                checked={syncConfig.config.general.sync_on_start}
+                checked={syncConfig.config.auto_start}
                 onChange={(event) =>
                   syncConfig.update((current) => ({
                     ...current,
-                    general: {
-                      ...current.general,
-                      sync_on_start: event.target.checked,
-                    },
+                    auto_start: event.target.checked,
                   }))
                 }
                 disabled={syncConfig.loading || syncConfig.saving}

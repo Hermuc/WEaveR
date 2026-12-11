@@ -1,7 +1,7 @@
 {
-  "productName": "WEaveR",
+  "productName": "WEFT",
   "version": "4.13.0",
-  "identifier": "WEave",
+  "identifier": "WEFT",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "WEaveR",
+        "title": "WEFT",
         "width": 1200,
         "height": 700,
         "minWidth": 960,
@@ -37,8 +37,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "publisher": "WEaveR",
-    "copyright": "Copyright © 2026 WEaveR",
+    "publisher": "WEFT",
+    "copyright": "Copyright © 2026 WEFT",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

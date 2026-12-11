@@ -179,7 +179,7 @@ pub async fn steam_qr_begin() -> Result<QrBeginResponse, String> {
     let client = reqwest::Client::new();
     let res = client
         .post("https://api.steampowered.com/IAuthenticationService/BeginAuthSessionViaQR/v1/")
-        .form(&[("device_friendly_name", "WEave"), ("platform_type", "2")])
+        .form(&[("device_friendly_name", "WEFT"), ("platform_type", "2")])
         .send()
         .await
         .map_err(|e| e.to_string())?;

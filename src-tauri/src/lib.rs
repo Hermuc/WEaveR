@@ -1,4 +1,4 @@
-//! WEave — Tauri 2 + Rust port of the WEave (Wallpaper Engine Workshop Manager)
+//! WEFT — Tauri 2 + Rust port of the WEave (Wallpaper Engine Workshop Manager)
 //! Python/PyQt6 application. Preserves full feature parity with the original
 //! while adding a modern, animated web-based UI.
 
@@ -47,7 +47,7 @@ pub fn run() {
     // The data directory comes from the one resolver so the logs always sit
     // next to the config, WebView2 profile and plugins.
     let log_dir = app_state::resolve_app_data_dir();
-    if logger::WEaveLogger::init(&log_dir, log_level).is_err() {
+    if logger::WeftLogger::init(&log_dir, log_level).is_err() {
         env_logger::try_init().ok();
     }
 
@@ -101,7 +101,7 @@ pub fn run() {
             // Streams live outside AppState so they can be torn down
             // independently and survive account refreshes.
             app.manage(Arc::new(commands::video_stream::StreamRegistry::new()));
-            // Phone sync engine: owns its worker thread, fed by the we-sync
+            // Phone sync engine: owns its worker thread, fed by the built-in
             // crate; settings are stored under the "sync" key.
             let sync_settings = sync_settings_before_manage;
             let sync_data_dir = sync_data_dir_before_manage;

@@ -1,4 +1,4 @@
-//! Single, idempotent shutdown path for every way the user can close WEaveR.
+//! Single, idempotent shutdown path for every way the user can close WEFT.
 //!
 //! Before this module there were three different behaviours:
 //!   * the custom title bar called app_quit (destroy all windows + hard exit),

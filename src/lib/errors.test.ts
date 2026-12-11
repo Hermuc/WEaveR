@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
-  WEaveError,
+  WeftError,
   NetworkError,
   FileSystemError,
   ConfigError,
@@ -17,14 +17,14 @@ import {
 } from "./errors";
 
 describe("Error Classes", () => {
-  it("should create a base WEaveError", () => {
-    const error = new WEaveError("Test error");
+  it("should create a base WeftError", () => {
+    const error = new WeftError("Test error");
     expect(error.message).toBe("Test error");
-    expect(error.name).toBe("WEaveError");
+    expect(error.name).toBe("WeftError");
   });
 
   it("should include context in error", () => {
-    const error = new WEaveError("Test error", "TestContext");
+    const error = new WeftError("Test error", "TestContext");
     expect(error.context).toBe("TestContext");
     expect(error.getFullMessage()).toBe("[TestContext] Test error");
   });
@@ -54,7 +54,7 @@ describe("Result Type", () => {
   });
 
   it("should create Err result", () => {
-    const error = new WEaveError("Test error");
+    const error = new WeftError("Test error");
     const result = Err(error);
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -76,7 +76,7 @@ describe("wrapAsync", () => {
     const result = await wrapAsync(Promise.reject(new Error("Failed")));
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBeInstanceOf(WEaveError);
+      expect(result.error).toBeInstanceOf(WeftError);
     }
   });
 
@@ -108,7 +108,7 @@ describe("wrap", () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBeInstanceOf(WEaveError);
+      expect(result.error).toBeInstanceOf(WeftError);
     }
   });
 });
@@ -158,19 +158,19 @@ describe("parseCommandError", () => {
 
   it("should handle generic string error", () => {
     const error = parseCommandError("Unknown error occurred");
-    expect(error).toBeInstanceOf(WEaveError);
+    expect(error).toBeInstanceOf(WeftError);
     expect(error.message).toBe("Unknown error occurred");
   });
 
   it("should handle Error object", () => {
     const error = parseCommandError(new Error("Test error"));
-    expect(error).toBeInstanceOf(WEaveError);
+    expect(error).toBeInstanceOf(WeftError);
     expect(error.message).toBe("Test error");
   });
 
   it("should handle unknown error type", () => {
     const error = parseCommandError({ unknown: "data" });
-    expect(error).toBeInstanceOf(WEaveError);
+    expect(error).toBeInstanceOf(WeftError);
     expect(error.message).toBe("Unknown error");
   });
 });
@@ -186,8 +186,8 @@ describe("assert", () => {
 });
 
 describe("getUserMessage", () => {
-  it("should get message from WEaveError", () => {
-    const error = new WEaveError("Test error");
+  it("should get message from WeftError", () => {
+    const error = new WeftError("Test error");
     expect(getUserMessage(error)).toBe("Test error");
   });
 

@@ -1,118 +1,123 @@
-//! In-memory status cache fed by the we-sync event thread and read by
-//! sync_status. Keeping a snapshot here means the UI can render immediately
-//! after mount without waiting for the next event.
+//! Persistent sync state: what has already been copied to the phone.
+//!
+//! The file lives in the sync data directory and is compatible with the old
+//! previous engine shape (unknown fields are ignored), so an existing state file keeps
+//! already-copied videos from being sent again.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use super::event::SyncEventDto;
-
-const MAX_LOGS: usize = 100;
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct SyncStatus {
-    pub running: bool,
-    pub paused: bool,
-    pub transfer_paused: bool,
-    pub busy: bool,
-    pub device: Option<super::event::DeviceDto>,
-    pub progress: Option<Progress>,
-    pub stats: StatsDto,
-    /// Historical throughput per channel, read from we-sync's sync-state.json.
-    pub channel_stats: Vec<ChannelSpeed>,
-    pub queue: usize,
-    pub logs: Vec<String>,
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SyncState {
+    pub version: u32,
+    pub items: BTreeMap<String, SyncedItem>,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct ChannelSpeed {
-    pub channel: String,
-    pub mbps: f64,
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SyncedItem {
+    pub remote_name: String,
+    pub size: u64,
+    pub mtime: u64,
+    pub synced_at: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct Progress {
-    pub name: String,
-    pub done: u64,
-    pub total: u64,
-}
-
-#[derive(Debug, Clone, Copy, Default, Serialize)]
-pub struct StatsDto {
-    pub uploaded: u64,
-    pub skipped: u64,
-    pub failed: u64,
-    pub filtered: u64,
-}
-
-#[derive(Debug, Default)]
-pub struct SyncStatusCache {
-    inner: SyncStatus,
-    logs: VecDeque<String>,
-}
-
-impl SyncStatusCache {
-    pub fn snapshot(&self) -> SyncStatus {
-        let mut out = self.inner.clone();
-        out.logs = self.logs.iter().cloned().collect();
-        out
-    }
-
-    pub fn set_running(&mut self, running: bool) {
-        self.inner.running = running;
-    }
-
-    pub fn set_paused(&mut self, paused: bool) {
-        self.inner.paused = paused;
-        if !paused {
-            self.inner.progress = None;
+impl SyncState {
+    pub fn load(path: &Path) -> Self {
+        match std::fs::read_to_string(path) {
+            Ok(text) => serde_json::from_str(&text).unwrap_or_else(|error| {
+                log::warn!("[sync] state file is damaged ({error}); starting empty");
+                SyncState::default()
+            }),
+            Err(_) => SyncState::default(),
         }
     }
 
-    pub fn apply(&mut self, event: &SyncEventDto) {
-        match event {
-            SyncEventDto::Log { message } => {
-                self.logs.push_back(message.clone());
-                while self.logs.len() > MAX_LOGS {
-                    self.logs.pop_front();
-                }
-            }
-            SyncEventDto::Device { device } => {
-                self.inner.device = device.clone();
-                if device.is_none() {
-                    self.inner.progress = None;
-                    self.inner.busy = false;
-                }
-            }
-            SyncEventDto::Busy { value } => {
-                self.inner.busy = *value;
-                if !*value {
-                    self.inner.progress = None;
-                }
-            }
-            SyncEventDto::Progress { name, done, total } => {
-                self.inner.progress = Some(Progress {
-                    name: name.clone(),
-                    done: *done,
-                    total: *total,
-                });
-            }
-            SyncEventDto::Stats {
-                uploaded,
-                skipped,
-                failed,
-                filtered,
-            } => {
-                self.inner.stats = StatsDto {
-                    uploaded: *uploaded,
-                    skipped: *skipped,
-                    failed: *failed,
-                    filtered: *filtered,
-                };
-            }
-            SyncEventDto::Queue { count } => self.inner.queue = *count,
-            SyncEventDto::TransferPaused { value } => self.inner.transfer_paused = *value,
+    pub fn save(&self, path: &Path) {
+        let Some(parent) = path.parent() else {
+            return;
+        };
+        if std::fs::create_dir_all(parent).is_err() {
+            return;
         }
+        let Ok(text) = serde_json::to_string_pretty(self) else {
+            return;
+        };
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, text).is_ok() {
+            let _ = std::fs::rename(&tmp, path);
+        }
+    }
+
+    pub fn needs_sync(&self, id: &str, remote_name: &str, size: u64) -> bool {
+        match self.items.get(id) {
+            None => true,
+            Some(item) => item.size != size || item.remote_name != remote_name,
+        }
+    }
+
+    pub fn mark(&mut self, id: &str, remote_name: &str, size: u64, mtime: u64) {
+        self.version = 1;
+        self.items.insert(
+            id.to_string(),
+            SyncedItem {
+                remote_name: remote_name.to_string(),
+                size,
+                mtime,
+                synced_at: chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
+            },
+        );
+    }
+
+    pub fn retain_ids(&mut self, alive: &[String]) {
+        let alive: HashSet<&str> = alive.iter().map(String::as_str).collect();
+        self.items.retain(|id, _| alive.contains(id.as_str()));
+    }
+}
+
+pub fn state_path(data_dir: &Path) -> PathBuf {
+    data_dir.join("sync-state.json")
+}
+
+pub fn mtime_secs(path: &Path) -> u64 {
+    std::fs::metadata(path)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn needs_sync_detects_new_size_or_name() {
+        let mut state = SyncState::default();
+        assert!(state.needs_sync("1", "a.mp4", 10));
+        state.mark("1", "a.mp4", 10, 0);
+        assert!(!state.needs_sync("1", "a.mp4", 10));
+        assert!(state.needs_sync("1", "b.mp4", 10));
+        assert!(state.needs_sync("1", "a.mp4", 11));
+    }
+
+    #[test]
+    fn round_trips_and_accepts_extra_legacy_fields() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sync-state.json");
+        std::fs::write(
+            &path,
+            r#"{"version":1,"items":{"1":{"remote_name":"a.mp4","size":10,"mtime":0,"synced_at":"x","via":"adb"}}}"#,
+        )
+        .unwrap();
+        let state = SyncState::load(&path);
+        assert!(!state.needs_sync("1", "a.mp4", 10));
+        state.save(&path);
+        let again = SyncState::load(&path);
+        assert_eq!(again.items.len(), 1);
     }
 }

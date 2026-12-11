@@ -1,103 +1,47 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  DEFAULT_SYNC_FILTER,
+  DEFAULT_SYNC_CONFIG,
   normalizeSyncConfig,
-  normalizeSyncFilter,
   parseMbInput,
   validateSyncFilter,
-  validateSyncMultipath,
 } from "./syncConfig";
 
-describe("sync size filter defaults", () => {
-  it("matches we-sync defaults: 5 MB minimum, unlimited maximum", () => {
-    expect(DEFAULT_SYNC_FILTER).toEqual({ min_mb: 5, max_mb: 0 });
-    expect(normalizeSyncFilter(undefined)).toEqual({ min_mb: 5, max_mb: 0 });
-    expect(normalizeSyncConfig({}).filter).toEqual({ min_mb: 5, max_mb: 0 });
+describe("sync config defaults", () => {
+  it("uses the recommended defaults", () => {
+    const config = normalizeSyncConfig(undefined);
+    expect(config.auto_start).toBe(true);
+    expect(config.min_mb).toBe(5);
+    expect(config.max_mb).toBe(0);
+    expect(config.remote_dir).toBe("/sdcard/.WEFT");
+    expect(config.poll_secs).toBe(3);
+    expect(DEFAULT_SYNC_CONFIG.auto_start).toBe(true);
   });
 
-  it("keeps explicit zero and fractional values", () => {
-    expect(normalizeSyncFilter({ min_mb: 0, max_mb: 12.5 })).toEqual({
-      min_mb: 0,
-      max_mb: 12.5,
+  it("maps the previous nested engine shape", () => {
+    const config = normalizeSyncConfig({
+      general: { sync_on_start: false },
+      filter: { min_mb: 12.5, max_mb: 300 },
+      target: { remote_dir: "/sdcard/.WE" },
+      transport: { adb_path: "C:/platform-tools/adb.exe" },
     });
+    expect(config.auto_start).toBe(false);
+    expect(config.min_mb).toBe(12.5);
+    expect(config.max_mb).toBe(300);
+    expect(config.remote_dir).toBe("/sdcard/.WE");
+    expect(config.adb_path).toBe("C:/platform-tools/adb.exe");
   });
 
-  it("clamps negative values to zero instead of producing negative bytes", () => {
-    expect(normalizeSyncFilter({ min_mb: -10, max_mb: -1 })).toEqual({
-      min_mb: 0,
-      max_mb: 0,
+  it("prefers the flat shape and clamps invalid numbers", () => {
+    const config = normalizeSyncConfig({
+      auto_start: true,
+      min_mb: -10,
+      max_mb: "abc",
+      poll_secs: 0,
     });
-  });
-
-  it("falls back to defaults for non-numeric values", () => {
-    expect(normalizeSyncFilter({ min_mb: "abc", max_mb: Number.NaN })).toEqual({
-      min_mb: 5,
-      max_mb: 0,
-    });
-  });
-
-  it("preserves unknown future fields when normalising the full config", () => {
-    const normalized = normalizeSyncConfig({
-      transport: { multipath: { future_flag: true } },
-    });
-    expect(normalized.transport.multipath.future_flag).toBe(true);
-  });
-});
-
-describe("multipath config", () => {
-  it("provides we-sync defaults when the block is missing", () => {
-    const normalized = normalizeSyncConfig({});
-    expect(normalized.transport.multipath).toMatchObject({
-      port: 5740,
-      chunk_kb: 1024,
-      agent_path: "",
-      allow_single_link: false,
-    });
-  });
-
-  it("keeps explicit values and unknown future fields", () => {
-    const normalized = normalizeSyncConfig({
-      transport: {
-        multipath: {
-          port: 6000,
-          chunk_kb: 512,
-          agent_path: "C:/agents/wsync-agent-aarch64",
-          allow_single_link: true,
-          future_flag: true,
-        },
-      },
-    });
-    expect(normalized.transport.multipath).toMatchObject({
-      port: 6000,
-      chunk_kb: 512,
-      agent_path: "C:/agents/wsync-agent-aarch64",
-      allow_single_link: true,
-      future_flag: true,
-    });
-  });
-
-  it("falls back to defaults for an invalid port or chunk size", () => {
-    const normalized = normalizeSyncConfig({
-      transport: { multipath: { port: 0, chunk_kb: -1 } },
-    });
-    expect(normalized.transport.multipath.port).toBe(5740);
-    expect(normalized.transport.multipath.chunk_kb).toBe(1024);
-  });
-});
-
-describe("validateSyncMultipath", () => {
-  it("accepts the default range", () => {
-    expect(validateSyncMultipath({ port: 5740, chunk_kb: 1024 })).toBeNull();
-  });
-
-  it("rejects an out-of-range port", () => {
-    expect(validateSyncMultipath({ port: 0, chunk_kb: 1024 })).toBe("invalid_port");
-    expect(validateSyncMultipath({ port: 65536, chunk_kb: 1024 })).toBe("invalid_port");
-  });
-
-  it("rejects a non-positive chunk size", () => {
-    expect(validateSyncMultipath({ port: 5740, chunk_kb: 0 })).toBe("invalid_chunk");
+    expect(config.min_mb).toBe(0);
+    expect(config.max_mb).toBe(0);
+    expect(config.poll_secs).toBe(1);
   });
 });
 
@@ -115,7 +59,6 @@ describe("validateSyncFilter", () => {
     expect(validateSyncFilter({ min_mb: 100, max_mb: 50 })).toBe(
       "min_greater_than_max",
     );
-    // max = 0 means unlimited, so a non-zero minimum is valid.
     expect(validateSyncFilter({ min_mb: 100, max_mb: 0 })).toBeNull();
   });
 

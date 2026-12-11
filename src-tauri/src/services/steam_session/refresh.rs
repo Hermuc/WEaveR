@@ -151,7 +151,7 @@ async fn refresh_via_cm(
         .map_err(|_| AppError::validation(format!("invalid steam id: {steam_id}")))?;
 
     let client = steamroom_client::login::LoginBuilder::new()
-        .device_name("WEaveR")
+        .device_name("WEFT")
         .with_refresh_token(account_name, refresh_token)
         .login()
         .await

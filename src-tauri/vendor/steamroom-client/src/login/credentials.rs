@@ -143,7 +143,7 @@ impl CredentialsLogin {
             .allowed_confirmations
             .contains(&GuardType::DeviceConfirmation);
 
-        // WEave patch: prefer the mobile-app confirmation when Steam offers
+        // WEFT patch: prefer the mobile-app confirmation when Steam offers
         // BOTH it and a code.
         //
         // Upstream checked `needs_code` first, so a device that accepts either

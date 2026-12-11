@@ -1,8 +1,8 @@
-# WEaveR Steam 登录卡死 — 修复设计方案
+# WEFT Steam 登录卡死 — 修复设计方案
 
 > 状态：**设计稿，未实施**（用户选择方案 4：先看详细方案再决定）
 > 日期：2026-11-25
-> 目标程序：`D:\Repos\WEaveR\src-tauri\target\release\WEaveR.exe`（v4.13.0）
+> 目标程序：`D:\Repos\WEFT\src-tauri\target\release\WEFT.exe`（v4.13.0）
 
 ---
 
@@ -365,7 +365,7 @@ vendor/steamroom-client   cargo check --all-targets   零警告
 src-tauri (主程序)         cargo check --all-targets   零警告
                           cargo test                  148 passed / 0 failed
 前端                       npm run build (tsc+vite)    EXIT=0
-release                    cargo build --release        WEaveR.exe 26,956,288 B
+release                    cargo build --release        WEFT.exe 26,956,288 B
 ``
 
 新增 4 组策略测试覆盖：间隔钳位（0/NaN/120s）、超时预算保持 300s、退避递增且封顶 8s、仅 socket 级错误可重试（`DuplicateRequest`/`AccessDenied` 必须判定为终态）。
@@ -392,7 +392,7 @@ release                    cargo build --release        WEaveR.exe 26,956,288 B
 ### 9.6 回滚
 
 ```powershell
-cd D:\Repos\WEaveR
+cd D:\Repos\WEFT
 git checkout -- src-tauri/vendor/steamroom-client/src/login/
 git checkout -- src-tauri/src/commands/steam/oauth.rs
 git checkout -- src/components/dialogs/LoginModal.tsx

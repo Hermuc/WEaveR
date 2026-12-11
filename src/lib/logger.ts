@@ -1,5 +1,5 @@
 /**
- * Centralized logging module for WEave frontend
+ * Centralized logging module for WEFT frontend
  *
  * Provides structured logging with different levels and automatic persistence
  */

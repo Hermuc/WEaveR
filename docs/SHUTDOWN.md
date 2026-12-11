@@ -3,7 +3,7 @@
 ## 问题
 
 - 自定义标题栏 X 走 `app_quit`：销毁所有窗口 + 150ms 硬退出（正常）；
-- **Alt+F4 / 任务栏关闭**只销毁主窗口；隐藏的 `steam-webview`（cookie 同步用，`visible(false)`、`skip_taskbar(true)`）仍存活 → **WEaveR 进程残留**；
+- **Alt+F4 / 任务栏关闭**只销毁主窗口；隐藏的 `steam-webview`（cookie 同步用，`visible(false)`、`skip_taskbar(true)`）仍存活 → **WEFT 进程残留**；
 - `video_stream` 启动的 mpv/VLC 是独立进程，`app_quit` 没有句柄，**关闭应用后播放器仍在**；
 - 残留实例还会让下一次启动被单实例插件吞掉（窗口不出现）。
 
@@ -19,7 +19,7 @@
 
 ## 验收
 
-1. 标题栏 X / Alt+F4 / 任务栏关闭 → `Get-Process WEaveR,mpv` 1s 内为空；
+1. 标题栏 X / Alt+F4 / 任务栏关闭 → `Get-Process WEFT,mpv` 1s 内为空；
 2. 播放视频时关闭 → mpv 一并退出；
 3. 关闭后立即启动 → 主窗口正常出现（无单实例残留）；
 4. 日志出现 `[shutdown] requested: <reason>`。

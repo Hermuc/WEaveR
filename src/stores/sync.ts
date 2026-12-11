@@ -6,7 +6,6 @@ import { inTauri, tryInvoke, tryInvokeAction } from "@/lib/tauri";
 export interface SyncDevice {
   channel: string;
   name: string;
-  storages: string[];
 }
 
 export interface SyncProgress {
@@ -16,10 +15,7 @@ export interface SyncProgress {
 }
 
 /** Historical per-channel throughput recorded by we-sync's auto selection. */
-export interface SyncChannelSpeed {
-  channel: string;
-  mbps: number;
-}
+
 
 export interface SyncStats {
   uploaded: number;
@@ -36,7 +32,7 @@ export interface SyncStatus {
   device: SyncDevice | null;
   progress: SyncProgress | null;
   stats: SyncStats;
-  channel_stats: SyncChannelSpeed[];
+  speed_mbps: number;
   queue: number;
   logs: string[];
 }
@@ -51,7 +47,7 @@ const EMPTY_SYNC_STATUS: SyncStatus = {
   device: null,
   progress: null,
   stats: EMPTY_STATS,
-  channel_stats: [],
+  speed_mbps: 0,
   queue: 0,
   logs: [],
 };
@@ -61,6 +57,7 @@ type SyncEvent =
   | { type: "device"; device: SyncDevice | null }
   | { type: "busy"; value: boolean }
   | { type: "progress"; name: string; done: number; total: number }
+  | { type: "speed"; mbps: number }
   | { type: "stats"; uploaded: number; skipped: number; failed: number; filtered: number }
   | { type: "queue"; count: number }
   | { type: "transfer_paused"; value: boolean };
@@ -94,6 +91,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
             : { busy: false, progress: null };
         case "progress":
           return { progress: { name: event.name, done: event.done, total: event.total } };
+        case "speed":
+          return { speed_mbps: event.mbps };
         case "stats":
           return {
             stats: {

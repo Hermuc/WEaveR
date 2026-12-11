@@ -1,4 +1,4 @@
-//! Centralized logging module for WEave application.
+//! Centralized logging module for WEFT application.
 //!
 //! Logs are written to a rotating file in the app data directory alongside settings.
 //! Provides structured logging with context information and automatic log rotation.
@@ -16,12 +16,12 @@ use parking_lot::Mutex;
 const MAX_LOG_SIZE: u64 = 10 * 1024 * 1024;
 
 /// Custom logger that writes to both console and file
-pub struct WEaveLogger {
+pub struct WeftLogger {
     file: Arc<Mutex<Option<File>>>,
     log_path: Arc<Mutex<PathBuf>>,
 }
 
-impl WEaveLogger {
+impl WeftLogger {
     /// Initialize the logger with a log directory path
     pub fn init(log_dir: &Path, level: LevelFilter) -> anyhow::Result<()> {
         fs::create_dir_all(log_dir)?;
@@ -32,7 +32,7 @@ impl WEaveLogger {
             .append(true)
             .open(&log_path)?;
 
-        let logger = Box::new(WEaveLogger {
+        let logger = Box::new(WeftLogger {
             file: Arc::new(Mutex::new(Some(file))),
             log_path: Arc::new(Mutex::new(log_path)),
         });
@@ -40,7 +40,7 @@ impl WEaveLogger {
         log::set_boxed_logger(logger)?;
         log::set_max_level(level);
 
-        log::info!("=== WEave Logger Initialized ===");
+        log::info!("=== WEFT Logger Initialized ===");
         log::info!("Log directory: {}", log_dir.display());
         log::info!("Log level: {}", level);
 
@@ -103,7 +103,7 @@ impl WEaveLogger {
     }
 }
 
-impl log::Log for WEaveLogger {
+impl log::Log for WeftLogger {
     fn enabled(&self, metadata: &Metadata) -> bool {
         if metadata.level() > log::max_level() {
             return false;
@@ -179,7 +179,7 @@ mod tests {
             .target("test_module")
             .build();
 
-        let formatted = WEaveLogger::format_record(&record);
+        let formatted = WeftLogger::format_record(&record);
         assert!(formatted.contains("INFO"));
         assert!(formatted.contains("test_module"));
         assert!(formatted.contains("Test message"));

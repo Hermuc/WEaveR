@@ -1,10 +1,10 @@
-//! Commands for the phone sync feature (we-sync engine).
+//! Commands for the built-in phone sync engine.
 
 use std::sync::Arc;
 
 use tauri::State;
 
-use crate::services::sync::state::SyncStatus;
+use crate::services::sync::status::SyncStatus;
 use crate::services::sync::SyncService;
 
 #[tauri::command]

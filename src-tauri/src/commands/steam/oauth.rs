@@ -108,7 +108,7 @@ pub async fn steam_oauth_begin(
     let _ = state.accounts.add_user_account(&user, &password);
 
     let flow = LoginBuilder::new()
-        .device_name("WEaveR")
+        .device_name("WEFT")
         .with_credentials(&user, &password)
         .begin()
         .await

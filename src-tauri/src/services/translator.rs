@@ -60,7 +60,7 @@ pub async fn translate_text(
     let url = format!("https://translate.googleapis.com/translate_a/single?{params}");
 
     let client = reqwest::Client::builder()
-        .user_agent("Mozilla/5.0 WEave")
+        .user_agent("Mozilla/5.0 WEFT")
         .timeout(TRANSLATE_TIMEOUT)
         .build()?;
 

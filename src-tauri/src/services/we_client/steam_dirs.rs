@@ -79,7 +79,7 @@ fn read_steam_install_path_from_registry() -> Option<PathBuf> {
 /// Every `steamapps/workshop/content/431960` directory on this machine.
 ///
 /// Steam owns this tree: subscriptions, updates and removals all happen here,
-/// which is exactly why WEave never writes to it. We only read it so the
+/// which is exactly why WEFT never writes to it. We only read it so the
 /// Installed view reflects what the user actually has.
 pub(super) fn workshop_content_dirs() -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();

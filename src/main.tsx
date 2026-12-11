@@ -1,3 +1,4 @@
+import "@/lib/legacy-storage";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "@/App";
@@ -8,7 +9,7 @@ import { THEME_CODES } from "@/hooks/useTheme";
 // Apply the persisted theme class before React mounts so that the very first
 // paint is already themed and doesn't flash the default dark palette when
 // the user has chosen a different theme.
-const saved = localStorage.getItem("weave.theme") ?? "dark";
+const saved = localStorage.getItem("weft.theme") ?? "dark";
 const theme = THEME_CODES.includes(saved as (typeof THEME_CODES)[number])
   ? saved
   : "dark";

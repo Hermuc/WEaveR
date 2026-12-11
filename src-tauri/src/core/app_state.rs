@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -312,29 +312,37 @@ impl AppState {
 
 /// Resolve the app's data directory.
 ///
-/// Uses the same identifier as the Tauri app (WEave) to keep
+/// Uses the same identifier as the Tauri app (WEFT) to keep
 /// all application data (config, cache, WebView2) in one location.
 ///
 /// This is the single source of truth for the location: the plugin paths and
 /// the logger both resolve it through here, so renaming the directory is a
 /// one-line change rather than five.
 pub fn resolve_app_data_dir() -> PathBuf {
-    // Windows: %LOCALAPPDATA%\WEave
-    // macOS:   ~/Library/Application Support/WEave
-    // Linux:   $XDG_DATA_HOME/WEave or ~/.local/share/WEave
+    // Windows: %LOCALAPPDATA%\WEFT
+    // macOS:   ~/Library/Application Support/WEFT
+    // Linux:   $XDG_DATA_HOME/WEFT or ~/.local/share/WEFT
     if let Some(base) = dirs::data_local_dir() {
-        return base.join("WEave");
+        return migrate_in(&base, "WEFT", crate::core::legacy::LEGACY_DATA_DIR_NAME);
     }
 
     if let Some(base) = dirs::data_dir() {
-        return base.join("WEave");
+        return migrate_in(&base, "WEFT", crate::core::legacy::LEGACY_DATA_DIR_NAME);
     }
 
     if let Some(home) = dirs::home_dir() {
-        return home.join(".weave");
+        return migrate_in(&home, ".weft", crate::core::legacy::LEGACY_HOME_DIR_NAME);
     }
 
-    PathBuf::from("./WEave")
+    migrate_in(Path::new("."), "WEFT", crate::core::legacy::LEGACY_DATA_DIR_NAME)
+}
+
+/// Resolve one candidate and migrate the old-named sibling into it once.
+fn migrate_in(base: &Path, current: &str, legacy: &str) -> PathBuf {
+    let current_path = base.join(current);
+    let legacy_path = base.join(legacy);
+    crate::core::legacy::migrate_app_data_dir(&current_path, &legacy_path);
+    current_path
 }
 
 // ── Timing constants ──────────────────────────────────────────

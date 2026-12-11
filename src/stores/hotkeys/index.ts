@@ -119,7 +119,7 @@ export const useHotkeysStore = create<HotkeysState>()(
       resetToDefaults: () => set({ bindings: { ...DEFAULT_HOTKEYS } }),
     }),
     {
-      name: "weave.hotkeys",
+      name: "weft.hotkeys",
       storage: createJSONStorage(() => localStorage),
       merge: (persisted, current) => {
         const stored = (persisted as Record<string, unknown> | null)?.bindings;

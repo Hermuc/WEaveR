@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="src/assets/icon.svg" alt="WEaveR Logo" width="120" height="120">
+  <img src="src/assets/icon.svg" alt="WEFT Logo" width="120" height="120">
   
-  # WEaveR
+  # WEFT
   
   **Modern desktop application for managing Steam Workshop wallpapers for Wallpaper Engine**
   
@@ -22,7 +22,7 @@
 
 ## 📖 Overview
 
-WEaveR is a powerful Wallpaper Engine Workshop Manager built with Tauri 2 and React. Discover, download, and manage thousands of wallpapers from Steam Workshop without opening Steam or a web browser.
+WEFT is a powerful Wallpaper Engine Workshop Manager built with Tauri 2 and React. Discover, download, and manage thousands of wallpapers from Steam Workshop without opening Steam or a web browser.
 
 https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 
@@ -102,12 +102,12 @@ https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 - **Wallpaper Engine** (installed)
 - **.NET Runtime 8/9/10** (auto-downloaded if missing)
 
-To install, download the latest release from [**GitHub Releases**](https://github.com/Hermuc/WEaveR/releases):
+To install, download the latest release from [**GitHub Releases**](https://github.com/Hermuc/WEFT/releases):
 - **Installer (`.exe .msi`):** Run the installer and follow the instructions.
-- **Portable version (`.zip`):** Extract the archive to any convenient location on your disk and run `WEaveR.exe`.
+- **Portable version (`.zip`):** Extract the archive to any convenient location on your disk and run `WEFT.exe`.
 
 > [!NOTE]
-> When you first log in, WEaveR will automatically download additional tools and the portable version of .NET Runtime 9.0.17 if .NET Runtime/SDK 8/9/10 is not detected on your system.
+> When you first log in, WEFT will automatically download additional tools and the portable version of .NET Runtime 9.0.17 if .NET Runtime/SDK 8/9/10 is not detected on your system.
 
 ---
 
@@ -126,8 +126,8 @@ To install, download the latest release from [**GitHub Releases**](https://githu
 
 ```bash
 # Clone repository
-git clone https://github.com/Hermuc/WEaveR.git
-cd WEaveR
+git clone https://github.com/Hermuc/WEFT.git
+cd WEFT
 
 # Install dependencies
 npm install
@@ -201,7 +201,7 @@ npm run bump
 <summary><b>View structure</b></summary>
 
 ```
-WEaveR/
+WEFT/
 ├── src/                              # React frontend
 │   ├── assets/                       # Static assets (logos, icons)
 │   ├── components/                   # React components
@@ -264,7 +264,7 @@ WEaveR/
 ## 📝 Configuration
 
 Configuration files and plugins are stored in:  
-**`%LOCALAPPDATA%\WEave\`**
+**`%LOCALAPPDATA%\WEFT\`**
 
 | File / Directory | Description |
 |------|-------------|
@@ -306,6 +306,6 @@ This application is **not affiliated with or endorsed by** Valve Corporation or 
 
 ## 💬 Support
 
-For issues, questions, or feature requests, please open an issue on [**GitHub**](https://github.com/Hermuc/WEaveR/issues).
+For issues, questions, or feature requests, please open an issue on [**GitHub**](https://github.com/Hermuc/WEFT/issues).
 
 ---

@@ -23,7 +23,7 @@ pub async fn check_for_updates() -> UpdateInfo {
     );
 
     let client = match reqwest::Client::builder()
-        .user_agent(format!("WEave/{}", APP_VERSION))
+        .user_agent(format!("WEFT/{}", APP_VERSION))
         .timeout(UPDATE_CHECK_TIMEOUT)
         .build()
     {

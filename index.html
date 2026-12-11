@@ -4,14 +4,23 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="src/assets/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WEaveR</title>
+    <title>WEFT</title>
     <script>
       // Apply the persisted theme class as early as possible so the app never
       // flashes the light default before React mounts and
       // `useApplyTheme` runs.
       (function () {
         try {
-          var t = localStorage.getItem("weave.theme") || "dark";
+          var t = localStorage.getItem("weft.theme");
+          if (!t) {
+            var legacy = localStorage.getItem("weave.theme");
+            if (legacy) {
+              t = legacy;
+              localStorage.setItem("weft.theme", legacy);
+            }
+          }
+          localStorage.removeItem("weave.theme");
+          t = t || "dark";
           var root = document.documentElement;
           ["dark", "light", "nord", "monokai", "solarized"].forEach(function (
             name,

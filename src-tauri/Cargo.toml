@@ -1,17 +1,17 @@
 [package]
-name = "weave"
+name = "weft"
 version = "4.13.0"
-description = "WEaveR"
+description = "WEFT"
 authors = ["psyattack"]
 edition = "2021"
 rust-version = "1.77"
 
 [[bin]]
-name = "WEaveR"
+name = "WEFT"
 path = "src/main.rs"
 
 [lib]
-name = "weave_lib"
+name = "weft_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -24,10 +24,6 @@ tauri-plugin-dialog = "2.7.1"
 tauri-plugin-opener = "2.5.4"
 tauri-plugin-os = "2.3.2"
 tauri-plugin-single-instance = "2.4.2"
-# Phone sync engine (WE-Sync). The GUI target is not compiled (default-features = false).
-we-sync = { path = "../../we-sync", default-features = false }
-# Directory watcher for the sync feature (same version as we-sync uses).
-notify = "6"
 serde = { version = "1.0.228", features = [ "derive" ] }
 serde_json = "1.0.150"
 tokio = { version = "1.52.3", features = [ "full" ] }

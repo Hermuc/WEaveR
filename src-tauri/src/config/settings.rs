@@ -271,7 +271,7 @@ mod tests {
     #[test]
     fn signout_flag_can_be_set_and_read_back() {
         let service = SettingsService {
-            path: std::env::temp_dir().join("weave_auto_login_test.json"),
+            path: std::env::temp_dir().join("weft_auto_login_test.json"),
             data: Mutex::new(default_settings()),
         };
         let key = crate::config::KEY_ACCOUNT_AUTO_LOGIN;
@@ -303,7 +303,7 @@ mod tests {
     #[test]
     fn auto_clean_unsubscribed_round_trips() {
         let service = SettingsService {
-            path: std::env::temp_dir().join("weave_auto_clean_test.json"),
+            path: std::env::temp_dir().join("weft_auto_clean_test.json"),
             data: Mutex::new(default_settings()),
         };
         let key = crate::config::KEY_AUTO_CLEAN_UNSUBSCRIBED;

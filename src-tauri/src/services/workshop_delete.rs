@@ -1,7 +1,7 @@
 //! Safe deletion policy for Steam-owned Workshop folders.
 //!
 //! A workshop folder under `<steamapps>/workshop/content/431960/<id>` belongs
-//! to the Steam client, so WEaveR only removes one when Steam no longer has a
+//! to the Steam client, so WEFT only removes one when Steam no longer has a
 //! subscription record for it (an item can stay in `WorkshopItemsInstalled`
 //! after the subscription is gone). Anything still subscribed requires an
 //! explicit force confirmation from the user.
@@ -11,7 +11,7 @@
 //! without going through a Tauri command.
 //!
 //! Everything here assumes Windows path rules; the non-Windows branch is a
-//! compile-only fallback because WEaveR ships on Windows.
+//! compile-only fallback because WEFT ships on Windows.
 
 use std::path::Path;
 
@@ -84,7 +84,7 @@ fn remove_folder_to_trash(folder: &Path) -> anyhow::Result<()> {
 }
 
 /// Non-Windows fallback: there is no portable recycle-bin API wired up yet.
-/// WEaveR ships on Windows; this branch only keeps the code compiling.
+/// WEFT ships on Windows; this branch only keeps the code compiling.
 #[cfg(not(target_os = "windows"))]
 fn remove_folder_to_trash(folder: &Path) -> anyhow::Result<()> {
     if folder.exists() {
@@ -95,7 +95,7 @@ fn remove_folder_to_trash(folder: &Path) -> anyhow::Result<()> {
 
 /// Only allow the exact Steam Workshop layout:
 /// <steamapps>/workshop/content/431960/<digits>. This is the path-safety gate
-/// for the one place where WEaveR deletes a Steam-owned folder.
+/// for the one place where WEFT deletes a Steam-owned folder.
 pub fn validate_workshop_folder(folder: &Path, pubfileid: &str) -> Result<(), String> {
     if pubfileid.is_empty() || !pubfileid.bytes().all(|b| b.is_ascii_digit()) {
         return Err(format!("INVALID_PATH:{pubfileid}"));
